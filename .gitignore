@@ -1,0 +1,10 @@
+# personal files: these hold user names and file locations
+*.ini
+*.ini.new
+OLEDRest.background*
+
+# made by build.ps1
+*.exe
+*.dll
+*.msix
+release/

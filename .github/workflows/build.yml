@@ -1,0 +1,22 @@
+name: build
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./build.ps1 -Pack
+      - run: ./build.ps1 -Tests
+      - name: tests that need no screen
+        run: |
+          $bad = 0
+          & release\tests\ChangeTest.exe; $bad += $LASTEXITCODE
+          & release\tests\SkyTest.exe; $bad += $LASTEXITCODE
+          foreach ($b in 'a', 'b') { foreach ($h in 'none', 'dark', 'light', 'other') { & release\tests\Boards.exe sim $b $h; $bad += $LASTEXITCODE } }
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        with: { name: OLEDRest, path: release/*.zip }
