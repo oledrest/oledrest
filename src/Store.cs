@@ -39,6 +39,10 @@ namespace OLEDRest
             try { var t = Task(); if (on) return Good(Wait(t.RequestEnableAsync())); t.Disable(); return true; } catch (Exception) { return false; }
         }
 
+        /// True when Windows opened the app at sign-in. Then its window stays closed.
+        public static bool AtSignIn() { try { return On && Kind() == Windows.ApplicationModel.Activation.ActivationKind.StartupTask; } catch (Exception) { return false; } }
+        static Windows.ApplicationModel.Activation.ActivationKind Kind() { var a = AppInstance.GetActivatedEventArgs(); return a == null ? Windows.ApplicationModel.Activation.ActivationKind.Launch : a.Kind; }
+
         public static void Page(string name) { try { Process.Start("ms-settings:" + name); } catch (Exception) { } }
     }
 }

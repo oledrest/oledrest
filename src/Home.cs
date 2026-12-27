@@ -52,8 +52,11 @@ namespace OLEDRest
             catch (Exception) { }
             return o;
         }
-        /// The colour behind the picture. Windows keeps this one also for a Store app.
-        public static void Colour(int c) { try { Open().SetBackgroundColor((uint)c); } catch (Exception) { } }
+        /// The picture on all screens (empty when there is none or each has its own), and the colour behind it as Windows writes it, "0 0 0".
+        public static string Picture() { try { string f; return Open().GetWallpaper(null, out f) == 0 && f != null ? f : ""; } catch (Exception) { return ""; } }
+        public static string Colour() { try { uint c; return Open().GetBackgroundColor(out c) == 0 ? (c & 255) + " " + (c >> 8 & 255) + " " + (c >> 16 & 255) : "0 0 0"; } catch (Exception) { return "0 0 0"; } }
+        /// One picture, or none, on every screen, and the colour behind it. Windows itself writes it down, so it also stays when a Store app asks.
+        public static void Everywhere(string file, int colour) { try { var w = Open(); w.SetBackgroundColor((uint)colour); w.SetWallpaper(null, file); } catch (Exception) { } }
         public static void Put(string id, string file) { try { Open().SetWallpaper(id, file); } catch (Exception) { } }
 
         /// "slideshow" or "Spotlight" when Windows changes the picture by itself. Those cannot be put back by an app, so they are left alone.

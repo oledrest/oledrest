@@ -1,5 +1,5 @@
 // The dimming levels: opens the real window outside the screen, chooses every level in its menu and measures how dark a patch really gets on a small white test window.
-// LevelTest <empty folder> <picture.png>
+// LevelTest <empty folder> <picture.png> [file for the results, for a test without a console, such as inside the Store package]
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.Linq; using System.Reflection; using System.Runtime.InteropServices; using System.Windows.Forms;
 using OLEDRest;
 static class LevelTest
@@ -11,6 +11,11 @@ static class LevelTest
     static int Bright(Rectangle r) { using (var b = new Bitmap(8, 8)) using (var g = Graphics.FromImage(b)) { g.CopyFromScreen(r.X + r.Width / 2 - 4, r.Y + r.Height / 2 - 4, 0, 0, b.Size); int s = 0; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) s += b.GetPixel(x, y).G; return s / 64; } }
 
     [STAThread] static int Main(string[] a)
+    {
+        if (a.Length < 3) return Test(a);
+        using (var o = new StreamWriter(a[2] + ".tmp")) { Console.SetOut(o); try { bad = Test(a); } catch (Exception e) { o.WriteLine(e); bad = 1; } } File.Move(a[2] + ".tmp", a[2]); return bad;
+    }
+    static int Test(string[] a)
     {
         Application.EnableVisualStyles(); Directory.CreateDirectory(a[0]); string ini = Path.Combine(a[0], "OLEDRest.settings.ini"); File.WriteAllText(ini, "black=0\r\nremind=0\r\nversion=4\r\n");
         var f = new MainForm(a[0], false) { StartPosition = FormStartPosition.Manual, Location = new Point(-9000, 0), ShowInTaskbar = false }; f.Show(); f.Location = new Point(-9000, 0);

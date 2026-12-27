@@ -35,12 +35,12 @@ namespace OLEDRest
         const string Gone = "<none>";
         const string Themes = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", Desk = @"Control Panel\Desktop", Cols = @"Control Panel\Colors",
             Walls = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers";
-        readonly Ini old; readonly string root; readonly bool live;
+        readonly Ini old; readonly string root; readonly bool live, ask;       // ask: a Store app would only write to its own copy of the registry, so it asks Windows instead
 
         /// root and live are only changed by the tests, so that they never touch the real settings.
         public PcSettings(string backupFile, string testRoot, bool isLive)
         {
-            old = new Ini(backupFile); root = testRoot; live = isLive; folder = System.IO.Path.GetDirectoryName(backupFile);
+            old = new Ini(backupFile); root = testRoot; live = isLive; ask = isLive && Store.On; folder = System.IO.Path.GetDirectoryName(backupFile);
             if (live) { Changing = Backdrop.Changing; Pictures = Backdrop.Pictures; PutPicture = Backdrop.Put; Show = ShowWallpaper; }
             else { Changing = delegate { return ""; }; Pictures = delegate { return new List<KeyValuePair<string, string>>(); }; PutPicture = delegate { }; Show = delegate(string p, int c) { Put(Desk, "WallPaper", p); }; }
         }
@@ -97,7 +97,7 @@ namespace OLEDRest
         void KeepPictures()
         {
             if (old.Has(Desk + "|WallPaper")) return; string main = "";
-            using (var k = Registry.CurrentUser.OpenSubKey(root + Desk)) if (k != null) main = k.GetValue("WallPaper") as string ?? "";
+            main = Now(Desk, "WallPaper") as string ?? "";
             var each = Pictures(); var all = new List<string> { main }; all.AddRange(each.Select(e => e.Value));
             if (each.Select(e => e.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1) for (int i = 0; i < each.Count; i++) old.Set("screen" + i, each[i].Key + "|" + each[i].Value);
             all = all.Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); Directory.CreateDirectory(folder);
@@ -125,13 +125,17 @@ namespace OLEDRest
         void Keep(string key, string name)
         {
             string id = key + "|" + name; if (old.Has(id)) return;
-            using (var k = Registry.CurrentUser.OpenSubKey(root + key))
-            { object v = k == null ? null : k.GetValue(name); old.Set(id, v == null ? Gone : v is int ? "d:" + (int)v : "s:" + v); }
+            object v = Now(key, name); old.Set(id, v == null ? Gone : v is int ? "d:" + (int)v : "s:" + v);
         }
-        void Put(string key, string name, object v) { using (var k = Registry.CurrentUser.CreateSubKey(root + key)) k.SetValue(name, v, v is int ? RegistryValueKind.DWord : RegistryValueKind.String); }
+        object Now(string key, string name)
+        {
+            if (ask) return name == "WallPaper" ? Backdrop.Picture() : name == "Background" ? Backdrop.Colour() : null;
+            using (var k = Registry.CurrentUser.OpenSubKey(root + key)) return k == null ? null : k.GetValue(name);
+        }
+        void Put(string key, string name, object v) { if (ask) return; using (var k = Registry.CurrentUser.CreateSubKey(root + key)) k.SetValue(name, v, v is int ? RegistryValueKind.DWord : RegistryValueKind.String); }
         void Restore(string id)
         {
-            string v = old.Get(id, null); if (v == null) return; int i = id.IndexOf('|'); string key = id.Substring(0, i), name = id.Substring(i + 1);
+            string v = old.Get(id, null); if (v == null || ask) return; int i = id.IndexOf('|'); string key = id.Substring(0, i), name = id.Substring(i + 1);
             if (v == Gone) { using (var k = Registry.CurrentUser.OpenSubKey(root + key, true)) if (k != null) k.DeleteValue(name, false); }
             else if (v.StartsWith("d:")) Put(key, name, int.Parse(v.Substring(2)));
             else Put(key, name, v.Substring(2));
@@ -150,7 +154,7 @@ namespace OLEDRest
         [DllImport("powrprof.dll")] static extern uint PowerSetActiveScheme(IntPtr r, IntPtr s);
         [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
 
-        static void ShowWallpaper(string path, int colour) { if (Store.On) Backdrop.Colour(colour); SetSysColors(1, new[] { 1 }, new[] { colour }); SystemParametersInfo(20, 0, path, 3); }
+        static void ShowWallpaper(string path, int colour) { if (Store.On) { Backdrop.Everywhere(path, colour); return; } SetSysColors(1, new[] { 1 }, new[] { colour }); SystemParametersInfo(20, 0, path, 3); }
         static void Announce() { UIntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1A, UIntPtr.Zero, "ImmersiveColorSet", 2, 400, out r); }
 
         int testBar; uint testOff = 1800;

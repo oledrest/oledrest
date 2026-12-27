@@ -363,7 +363,7 @@ namespace OLEDRest
                 if (!first) { PostMessage(new IntPtr(0xffff), ShowMessage, IntPtr.Zero, IntPtr.Zero); return; }
                 Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
                 MainForm.FixBoot();
-                Application.Run(new MainForm(Home.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Path.GetDirectoryName(Application.ExecutablePath)), args.Contains("--hidden")));
+                Application.Run(new MainForm(Home.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Path.GetDirectoryName(Application.ExecutablePath)), args.Contains("--hidden") || Store.AtSignIn()));
             }
         }
     }
