@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://oledrest.com/sitemap.xml

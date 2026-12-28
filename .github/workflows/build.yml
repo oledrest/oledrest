@@ -8,17 +8,22 @@ jobs:
     runs-on: windows-latest
     defaults: { run: { shell: powershell } }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: ./build.ps1 -Pack
       - run: ./build.ps1 -Tests
       - name: tests that need no screen
         run: |
+          $list = @('ChangeTest', 'SkyTest') + ('a', 'b' | ForEach-Object { $b = $_; 'none', 'dark', 'light', 'other' | ForEach-Object { "Boards sim $b $_" } })
+          $run = foreach ($t in $list) {
+            $name, $rest = $t -split ' ', 2; $log = "$env:RUNNER_TEMP\$($t -replace ' ', '-').txt"
+            $start = @{ FilePath = "release\tests\$name.exe"; RedirectStandardOutput = $log; NoNewWindow = $true; PassThru = $true }
+            if ($rest) { $start.ArgumentList = $rest }
+            $p = Start-Process @start; $null = $p.Handle; [pscustomobject]@{ Test = $t; Log = $log; Process = $p }
+          }
           $bad = 0
-          & release\tests\ChangeTest.exe; $bad += $LASTEXITCODE
-          & release\tests\SkyTest.exe; $bad += $LASTEXITCODE
-          foreach ($b in 'a', 'b') { foreach ($h in 'none', 'dark', 'light', 'other') { & release\tests\Boards.exe sim $b $h; $bad += $LASTEXITCODE } }
+          foreach ($r in $run) { $r.Process.WaitForExit(); "== $($r.Test): exit $($r.Process.ExitCode)"; Get-Content $r.Log; if ($r.Process.ExitCode -ne 0) { $bad++ } }
           exit $bad
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: OLEDRest, path: release/*.zip }
   # A tag such as v1.0.0 makes a draft release with the zip that was built and tested above. A person looks at it and publishes it.
   release:
@@ -28,7 +33,7 @@ jobs:
     permissions: { contents: write }
     defaults: { run: { shell: powershell } }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: OLEDRest }
       - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |

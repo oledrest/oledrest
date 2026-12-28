@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLEDRest: free Windows app that slows OLED burn-in</title>
+<meta name="description" content="Free Windows app for OLED TVs and monitors used with a PC. Dims logos, bars and text that stand still, and goes black when you are away. No ads, no account, no internet.">
+<link rel="canonical" href="https://oledrest.com/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#08090c">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://oledrest.com/">
+<meta property="og:title" content="OLEDRest: free Windows app that slows OLED burn-in">
+<meta property="og:description" content="Dims only what stands still, and goes black when you are away.">
+<meta property="og:image" content="https://oledrest.com/share.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"OLEDRest","url":"https://oledrest.com/","description":"Free Windows app that slows burn-in on OLED TVs and monitors used with a PC. It dims what stands still and goes black when you are away.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10 version 2004 or newer, Windows 11","softwareVersion":"1.0.0","image":"https://oledrest.com/icon.png","screenshot":"https://oledrest.com/window.png","downloadUrl":"https://github.com/oledrest/oledrest/releases/latest","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Plainly Useful"},"sameAs":"https://github.com/oledrest/oledrest"}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">OLEDRest</a>
+  <nav aria-label="Pages"><a href="#questions">Questions</a><a href="/privacy">Privacy</a><a href="https://github.com/oledrest/oledrest">Source code</a></nav>
+</header>
+
+<main id="main">
+<section class="wrap hero">
+  <div>
+    <h1>Your OLED wears where the picture stands still.</h1>
+    <p class="lead">OLEDRest is a small, free Windows app that dims only those spots, and goes black when you are away. Everything else on your screen stays as it is.</p>
+    <p class="act"><a class="button" href="https://github.com/oledrest/oledrest/releases/latest">Download for Windows</a></p>
+    <p class="small">Windows 11, or Windows 10 version 2004 or newer, 64-bit. No installer, no ads, no account.</p>
+  </div>
+  <figure class="demo" id="demo" data-level="2">
+    <div class="screen" role="img" aria-label="A game scene. The hills keep moving, while the score, the map and the health bar stand still and get darker.">
+      <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1230"/><stop offset="1" stop-color="#43294a"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#sky)"/>
+        <g class="far" fill="#35305a"><path id="a" d="M0 260 Q100 170 200 240 T400 230 T600 215 T800 260 V450 H0Z"/><use href="#a" x="800"/></g>
+        <g class="mid" fill="#232038"><path id="b" d="M0 320 Q100 250 200 310 T400 300 T600 330 T800 320 V450 H0Z"/><use href="#b" x="800"/></g>
+        <g class="near" fill="#10131f"><path id="c" d="M0 380 Q100 330 200 375 T400 370 T600 385 T800 380 V450 H0Z"/><use href="#c" x="800"/></g>
+      </svg>
+      <span class="still score">SCORE 12 480</span>
+      <span class="still map"><i></i></span>
+      <span class="still bar"><i></i></span>
+      <span class="still ammo">30 / 120</span>
+    </div>
+    <figcaption>
+      <span class="clock"><b id="time">3:00</b> standing still <span class="note">(sped up)</span></span>
+      <span class="levels" role="group" aria-label="Dimming level"><button type="button" data-l="1">Light</button><button type="button" data-l="2" aria-pressed="true">Normal</button><button type="button" data-l="3">Strong</button></span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="wrap parts">
+  <h2>What it does</h2>
+  <div><h3>Dims what never moves</h3><p>Logos, health bars and toolbars that stay bright in one place for 3 minutes slowly get darker. Text, menus and icons follow after 5 minutes. When they move, or when you point at them, they are bright again. Light pages, photos and films are left alone.</p></div>
+  <div><h3>Goes black when you are away</h3><p>Even when a paused game or an app keeps the screen awake. Any key, click or mouse movement brings the picture back. Or press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd> to go black right now.</p></div>
+  <div><h3>Sets up Windows for an OLED</h3><p>Screen-off time, dark mode, black background and a hidden taskbar, after you press Apply. Undo brings your old settings back.</p></div>
+  <div><h3>Checks the screen fit</h3><p>Finds the best size and speed for your screen, and shows whether the edges are cut off.</p></div>
+</section>
+
+<section class="wrap window">
+  <h2>One window, and that is all</h2>
+  <img src="/window.png" width="1350" height="1086" loading="lazy" alt="The OLEDRest window with three parts: Windows settings, protection while you use the PC, and a list of apps to leave alone.">
+</section>
+
+<section class="wrap faq" id="questions">
+  <h2>Questions</h2>
+  <details open><summary>Does it prevent burn-in?</summary><p>No app can promise that. Burn-in is uneven wear, and OLEDRest makes the brightest still parts wear more slowly. It cannot repair a screen. Keep the protection of the screen itself turned on, such as pixel shift and panel care.</p></details>
+  <details><summary>Does it slow down games?</summary><p>In a test with a full-screen 4K picture at 120 Hz, none of 9,685 frames were late, with up to 10 dark patches on screen. In a test that kept every processor core busy, one frame every 10 seconds took about 2 ms longer. These numbers come from one PC with an NVIDIA RTX 5070.</p></details>
+  <details><summary>Can I use it with online games?</summary><p>Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window. Whether a tool like this is allowed is up to each game.</p></details>
+  <details><summary>Does it look at my screen?</summary><p>Yes, but only inside your PC. It looks at a small copy of the picture (about 480 × 270 dots) every few seconds. It saves no pictures and has no internet code at all. The <a href="/privacy">privacy page</a> lists everything.</p></details>
+  <details><summary>Why does Windows warn me when I open it?</summary><p>Windows may show “Windows protected your PC”, because the file is not signed with a paid certificate. Each release lists its SHA-256, and the <a href="https://github.com/oledrest/oledrest">full source code</a> is public.</p></details>
+  <details><summary>Is the black screen locked?</summary><p>No. Press <kbd>Windows</kbd> <kbd>L</kbd> when you leave.</p></details>
+  <details><summary>What has not been tested yet?</summary><p>It is a new app, tested on one PC so far. HDR, several screens, and AMD or Intel graphics still need testers. <a href="https://github.com/oledrest/oledrest/issues">Tell us how it went</a>. Do not use it on a screen that must always be visible, such as one for security cameras or medical equipment.</p></details>
+</section>
+</main>
+
+<footer class="wrap"><p>OLEDRest is free and open source, published by Plainly Useful. This site uses no cookies and no tracking.</p><p><a href="/privacy">Privacy</a> <a href="https://github.com/oledrest/oledrest/issues">Report a problem</a> <a href="https://github.com/oledrest/oledrest/blob/main/LICENSE">MIT licence</a></p></footer>
+<script src="/demo.js" defer></script>
+</body>
+</html>
