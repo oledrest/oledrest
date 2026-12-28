@@ -1,6 +1,6 @@
 # OLEDRest privacy
 
-Last changed: 27 December 2026, version 1.0.0
+Last changed: 28 December 2026, version 1.0.0
 
 **OLEDRest collects nothing and sends nothing.** It has no internet code, no account, no ads and no tracking. Everything below happens on your PC and stays there.
 
@@ -27,6 +27,10 @@ If you send one of these files to somebody for help, look inside first and remov
 ## Removing everything
 
 Press **Undo**, turn off **Start with Windows**, and quit from the icon next to the clock. Then delete the app and the folder `%LOCALAPPDATA%\OLEDRest`. For the Microsoft Store version, uninstall it in Windows: that also removes its folder. If the file it used for your background was moved, Windows may still be showing the copy in that folder, so choose a new background first.
+
+## Who makes it
+
+OLEDRest is published by Plainly Useful. Questions about this page: write at https://github.com/oledrest/oledrest/issues. Everybody can read what is written there, so leave out anything private.
 
 ## Other places
 

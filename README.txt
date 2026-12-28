@@ -35,8 +35,9 @@ Games
   is up to each game.
 
 Good to know
-- It works on every connected screen, reads the screens only inside this PC, saves no
-  pictures of them and never goes online. More in PRIVACY.txt.
+- It looks after every connected screen, but has only been tested with one so far.
+- It reads the screens only inside this PC, saves no pictures of them and never goes
+  online. More in PRIVACY.txt.
 - It slows wear. It cannot repair burn-in or promise that burn-in never happens.
 - Do not use it on a screen that must always be visible, for example for cameras.
 - On a laptop, the screen-off time is changed only for when it is plugged in.
