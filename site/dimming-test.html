@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does dimming slow OLED burn-in? What we measured</title>
+<meta name="description" content="A logo shown 30% darker gives less than half the light. What that can mean for wear, what it costs in games, and what nobody can promise.">
+<link rel="canonical" href="https://oledrest.com/dimming-test">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="stylesheet" href="/style.css?v=2">
+<meta name="theme-color" content="#08090c">
+<meta property="og:site_name" content="OLEDRest">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://oledrest.com/dimming-test">
+<meta property="og:title" content="Does dimming slow OLED burn-in? What we measured">
+<meta property="og:description" content="A logo shown 30% darker gives less than half the light. What that can mean for wear, what it costs in games, and what nobody can promise.">
+<meta property="og:image" content="https://oledrest.com/share.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Does dimming slow OLED burn-in? What we measured","description":"A logo shown 30% darker gives less than half the light. What that can mean for wear, what it costs in games, and what nobody can promise.","image":"https://oledrest.com/share.png","datePublished":"2026-12-29","dateModified":"2026-12-29","mainEntityOfPage":"https://oledrest.com/dimming-test","author":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"},"publisher":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OLEDRest","item":"https://oledrest.com/"},{"@type":"ListItem","position":2,"name":"Does dimming slow OLED burn-in? What we measured"}]}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">OLEDRest</a>
+  <nav aria-label="Pages"><a href="/#guides">Guides</a><a href="/#questions">Questions</a><a href="/privacy">Privacy</a><a href="https://github.com/oledrest/oledrest">Source code</a></nav>
+</header>
+<main class="wrap page guide" id="main">
+<h1>Does dimming slow OLED burn-in? What we measured</h1>
+<p class="lead">A logo shown 30% darker gives only about 46% of its light. Less light means less wear. But we have not tested over years how much longer a screen lasts with an app like this, and we know of no test that has.</p>
+<h2>How much light is left</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Level in OLEDRest</th><th scope="col">Pixel value, measured</th><th scope="col">Light, calculated</th></tr></thead>
+<tbody>
+<tr><th scope="row">Light, 20% darker</th><td>80%</td><td>about 61%</td></tr>
+<tr><th scope="row">Normal, 30% darker</th><td>70%</td><td>about 46%</td></tr>
+<tr><th scope="row">Strong, 45% darker</th><td>55%</td><td>about 27%</td></tr>
+</tbody></table></div>
+<p>We put a dark patch on a white square and read the pixel values back. The light is a calculation for a normal SDR picture (gamma 2.2): screens turn 70% of the pixel value into much less than 70% of the light. We have not measured it with a light meter, and HDR is different.</p>
+<h2>Why less light means less wear</h2>
+<p>The more current runs through an OLED, the brighter it is and the sooner it fades. In studies the lifetime often falls <a href="https://www.frontiersin.org/articles/10.3389/fchem.2021.823210/full">with the current to the power of 1 to 2</a>. In plain words: half the current should mean half the wear per hour, or less. Those are results for lab devices, not for your TV or monitor.</p>
+<p>Burn-in is a difference between neighbours. The logo wears faster than the picture around it, and you see the edge. Dimming only the logo makes that difference grow more slowly.</p>
+<h2>What it costs in games</h2>
+<p>We showed a moving full-screen picture at 4K and 120 Hz with up to 10 dark patches on it, on a PC with an NVIDIA RTX 5070, and timed every frame.</p>
+<ul>
+<li>9,685 frames, none of them late. Late means more than 1.8 times the usual time.</li>
+<li>With every processor core kept busy, one frame every 10 seconds took about 2 ms longer. That is when the app looks at the picture.</li>
+</ul>
+<p>This was done on 27 December 2026 with a version shortly before 1.0.0. The test programs are <a href="https://github.com/oledrest/oledrest/tree/main/tests">in the source code</a>, so you can repeat it. The frame test fills the screen with moving, changing colours: do not run it if flashing pictures can harm you.</p>
+<h2>What we do not know</h2>
+<ul>
+<li>How many more hours your screen lasts. That needs many screens and years.</li>
+<li>How the dimming behaves in HDR, on AMD or Intel graphics, and with several screens. <a href="https://github.com/oledrest/oledrest/issues">Tell us if you try it.</a></li>
+<li>Whether you need it at all. If you mostly watch films and play different games, the screen’s own protection may be enough.</li>
+</ul>
+<p>It cannot repair marks that are already there. No app can.</p>
+<p class="small by">Checked on 29 December 2026. Published by Plainly Useful, the maker of OLEDRest. Written with the help of AI; the facts come from the linked pages and our own tests.</p>
+<h2>More guides</h2>
+<ul><li><a href="/oled-windows-settings">Windows 11 settings that slow OLED burn-in</a></li><li><a href="/oled-taskbar">OLED taskbar burn-in: hide it, dim it or leave it?</a></li><li><a href="/oled-tv-as-monitor">OLED TV as a PC monitor: how to avoid burn-in</a></li></ul>
+</main>
+<footer class="wrap"><p>OLEDRest is free and open source, published by Plainly Useful. This site uses no cookies and no tracking.</p><p><a href="/privacy">Privacy</a> <a href="https://github.com/oledrest/oledrest/issues">Report a problem</a> <a href="https://github.com/oledrest/oledrest/blob/main/LICENSE">MIT licence</a></p></footer>
+</body>
+</html>

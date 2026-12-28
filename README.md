@@ -1,6 +1,6 @@
 # OLEDRest
 
-**A small, free Windows app that slows burn-in on OLED TVs and monitors used with a PC.** It dims only what stands still and goes black when you are away.
+**OLEDRest by Plainly Useful is a free, open-source Windows app that slows burn-in on OLED TVs and monitors used with a PC.** It dims only what stands still and goes black when you are away. Website: [oledrest.com](https://oledrest.com)
 
 ![The OLEDRest window](docs/window.png)
 
@@ -37,6 +37,9 @@ Yes, but only inside your PC. It looks at a small copy of the picture (about 480
 
 **Why is something not dimmed?**
 It may not have been still for long enough, or it lies on a light or mid-grey background. OLEDRest leaves those alone, because dark spots on a light page would be worse than useless.
+
+**Is this the same as the other OledRest on GitHub?**
+No. [OledRest by Reset0047](https://github.com/Reset0047/OledRest) is a different free app by another developer, with extra settings for ASUS monitors. OLEDRest by Plainly Useful lives only here and at [oledrest.com](https://oledrest.com).
 
 **Is the black screen locked?**
 No. Press Windows+L when you leave.

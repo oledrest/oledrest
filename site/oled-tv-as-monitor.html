@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLED TV as a PC monitor: how to avoid burn-in</title>
+<meta name="description" content="Using an OLED TV as a PC monitor without wearing it out: why the TV’s own screen saver is not enough, which protections to keep on, and what to set in Windows.">
+<link rel="canonical" href="https://oledrest.com/oled-tv-as-monitor">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="stylesheet" href="/style.css?v=2">
+<meta name="theme-color" content="#08090c">
+<meta property="og:site_name" content="OLEDRest">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://oledrest.com/oled-tv-as-monitor">
+<meta property="og:title" content="OLED TV as a PC monitor: how to avoid burn-in">
+<meta property="og:description" content="Using an OLED TV as a PC monitor without wearing it out: why the TV’s own screen saver is not enough, which protections to keep on, and what to set in Windows.">
+<meta property="og:image" content="https://oledrest.com/share.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"OLED TV as a PC monitor: how to avoid burn-in","description":"Using an OLED TV as a PC monitor without wearing it out: why the TV’s own screen saver is not enough, which protections to keep on, and what to set in Windows.","image":"https://oledrest.com/share.png","datePublished":"2026-12-29","dateModified":"2026-12-29","mainEntityOfPage":"https://oledrest.com/oled-tv-as-monitor","author":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"},"publisher":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OLEDRest","item":"https://oledrest.com/"},{"@type":"ListItem","position":2,"name":"OLED TV as a PC monitor: how to avoid burn-in"}]}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">OLEDRest</a>
+  <nav aria-label="Pages"><a href="/#guides">Guides</a><a href="/#questions">Questions</a><a href="/privacy">Privacy</a><a href="https://github.com/oledrest/oledrest">Source code</a></nav>
+</header>
+<main class="wrap page guide" id="main">
+<h1>OLED TV as a PC monitor: how to avoid burn-in</h1>
+<p class="lead">It works well if you do three things: let Windows switch the picture off when you leave, keep the TV’s own protection on, and do not leave bright windows in the same place all day. A TV expects moving pictures, and a desktop mostly stands still.</p>
+<h2>Do not count on the TV’s screen saver</h2>
+<p><a href="https://www.samsung.com/hk_en/support/tv-audio-video/how-to-troubleshoot-burn-in-or-image-retention-on-your-samsung-oled-tv/">Samsung</a> says its OLED TVs start a screen saver after 2 minutes of the same picture, but that it may not start when an external input is used. A PC on HDMI is one. <a href="https://www.lg.com/us/experience-tvs/oled-tv/reliability">LG</a> also names about 2 minutes. Test yours: leave a still picture on for five minutes and look.</p>
+<p>Either way, let Windows do it: <a href="/oled-windows-settings">set the screen to go off after 5 minutes or less</a>. Then check once that the TV really goes dark. Some TVs first show a “no signal” message.</p>
+<h2>Keep the TV’s protection on</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">What it does</th><th scope="col">Samsung</th><th scope="col">LG</th></tr></thead>
+<tbody>
+<tr><th scope="row">Moves the picture a little</th><td>Pixel Shift</td><td>Screen Shift</td></tr>
+<tr><th scope="row">Dims still logos</th><td>Adjust Logo Brightness</td><td>Logo Luminance Adjustment</td></tr>
+<tr><th scope="row">Cleans up after long use</th><td>Pixel Refresh</td><td>Clear Panel Noise</td></tr>
+<tr><th scope="row">Where</th><td><a href="https://www.samsung.com/au/support/tv-audio-video/using-panel-care-on-your-samsung-oled-tv">All Settings, General &amp; Privacy, Panel Care</a></td><td><a href="https://www.lg.com/us/experience-tvs/oled-tv/reliability">Picture settings, OLED panel settings</a></td></tr>
+</tbody></table></div>
+<p>Names and places change with the model and year. LG’s page may describe older TVs.</p>
+<h2>A line is missing at the edge</h2>
+<p>That can be Pixel Shift. <a href="https://www.samsung.com/hk_en/support/tv-audio-video/how-to-troubleshoot-burn-in-or-image-retention-on-your-samsung-oled-tv/">Samsung</a> says it is normal that the picture goes slightly past the edge. If much more is cut off, look for a picture size called “Fit to screen”, “Just scan” or similar in the TV’s menu.</p>
+<h2>Check the speed now and then</h2>
+<p>In Windows, open Settings, System, Display, Advanced display, and look at the refresh rate. On our own test PC with a Samsung S90F, Windows once went from 120 back to 60 Hz after the TV had been asleep, and stayed there.</p>
+<h2>Switch it off, but leave it plugged in</h2>
+<p>The care functions need the TV to be off and to have power. A Pixel Refresh on a Samsung TV takes <a href="https://www.samsung.com/hk_en/support/tv-audio-video/how-to-troubleshoot-burn-in-or-image-retention-on-your-samsung-oled-tv/">more than an hour</a>, and switching the TV on stops it.</p>
+<h2>And while you use it</h2>
+<p>Use less brightness for the desktop than for films. <a href="/oled-taskbar">Hide the taskbar</a>. Move your windows around. We made <a href="/">OLEDRest</a> on exactly such a set-up, for what is left: it dims logos, toolbars and game displays that stay bright in one place, and goes black when you are away.</p>
+<p class="small">Tried by us: a Samsung S90F with an NVIDIA RTX 5070. The LG part comes only from LG’s own page.</p>
+<p class="small by">Checked on 29 December 2026. Published by Plainly Useful, the maker of OLEDRest. Written with the help of AI; the facts come from the linked pages and our own tests.</p>
+<h2>More guides</h2>
+<ul><li><a href="/oled-windows-settings">Windows 11 settings that slow OLED burn-in</a></li><li><a href="/oled-taskbar">OLED taskbar burn-in: hide it, dim it or leave it?</a></li><li><a href="/dimming-test">Does dimming slow OLED burn-in? What we measured</a></li></ul>
+</main>
+<footer class="wrap"><p>OLEDRest is free and open source, published by Plainly Useful. This site uses no cookies and no tracking.</p><p><a href="/privacy">Privacy</a> <a href="https://github.com/oledrest/oledrest/issues">Report a problem</a> <a href="https://github.com/oledrest/oledrest/blob/main/LICENSE">MIT licence</a></p></footer>
+</body>
+</html>
