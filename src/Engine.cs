@@ -63,8 +63,11 @@ namespace OLEDRest
             // Windows also reports a change when only the refresh rate is new, for example when a game starts. Then nothing is forgotten.
             var all = Screen.AllScreens; var list = new List<Watch>(); var kept = Watches.Where(o => all.Any(s => s.DeviceName == o.Name && s.Bounds == o.Bounds)).ToList();
             foreach (var w in Watches) { if (!kept.Contains(w)) Clear(w); w.Reader.Dispose(); }
-            foreach (var s in all)
+            // Set up the graphics part now, so it never happens in the middle of a game. But only where the screen may be read at all.
+            var see = Paused || Asleep ? null : Scene.Scan(all.Select(s => s.Bounds).ToArray(), Leave, HasAntiCheat); if (see != null && AntiCheatOff && see.AntiCheatApp.Length > 0) see = null;
+            for (int i = 0; i < all.Length; i++)
             {
+                var s = all[i];
                 var r = new ScreenReader(s.DeviceName, s.Bounds); var w = kept.FirstOrDefault(o => o.Name == s.DeviceName);
                 if (w != null) { w.Reader = r; w.FailRow = 0; w.Gdi = false; }
                 else
@@ -72,8 +75,7 @@ namespace OLEDRest
                     w = new Watch { Name = s.DeviceName, Bounds = s.Bounds, Reader = r, Det = new Detector(r.W, r.H) { NeedSeconds = NeedSeconds, TextSeconds = TextSeconds } };
                     OnUi(delegate { w.Patches = new Patches { FadeIn = FadeIn }; });
                 }
-                // Set up the graphics part now, so it never happens in the middle of a game.
-                try { r.Read(); } catch (Exception e) { LastError = e.Message; }
+                if (see != null && !see.Screens[i].LeaveAll) try { r.Read(); } catch (Exception e) { LastError = e.Message; }
                 list.Add(w);
             }
             Watches = list;

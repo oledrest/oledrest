@@ -12,6 +12,7 @@ static class LogicTests
     const int W = 480, H = 270; static int bad = 0; static Random rnd = new Random(7);
     static void Check(string what, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + what); if (!ok) bad++; }
 
+    static string Cut(string root, string key) { return key.Substring(root.Length); }
     static byte[] pic = new byte[W * H * 4];
     static void Fill(Rectangle r, int v) { for (int y = Math.Max(0, r.Top); y < Math.Min(H, r.Bottom); y++) for (int x = Math.Max(0, r.Left); x < Math.Min(W, r.Right); x++) { int p = (y * W + x) * 4; pic[p] = pic[p + 1] = pic[p + 2] = (byte)v; } }
     // A moving scene: blobs of different brightness in new places every time.
@@ -130,6 +131,10 @@ static class LogicTests
             string g1 = Path.Combine(dir, @"common\Safe Game\bin"), g2 = Path.Combine(dir, @"common\Online Game\Binaries\Win64"); Directory.CreateDirectory(g1); Directory.CreateDirectory(g2); Directory.CreateDirectory(Path.Combine(dir, @"common\Online Game\EasyAntiCheat"));
             Check("a game with EasyAntiCheat files is recognised", AntiCheat.Is(Path.Combine(g2, "online.exe"))); Check("the game next to it is not", !AntiCheat.Is(Path.Combine(g1, "safe.exe")));
             Check("known by name, normal apps are not", AntiCheat.Is(@"X:\a\cs2.exe") && AntiCheat.Is(@"X:\a\RobloxPlayerBeta.exe") && AntiCheat.Is(@"X:\a\Diablo IV.exe") && !AntiCheat.Is(@"C:\Windows\System32\notepad.exe") && !AntiCheat.Is(""));
+            // BattlEye leaves a folder in "Local". That says nothing about the other apps there.
+            foreach (var sub in new[] { @"Users\me\AppData\Local\BattlEye", @"Users\me\AppData\Local\Discord\app-1.0", @"Users\me\AppData\Local\Programs\Editor", @"Users\me\AppData\Roaming\EasyAntiCheat", @"Users\me\AppData\Roaming\Music\bin", @"Users\me\EasyAntiCheat", @"Users\me\tool", @"Downloads\EasyAntiCheat", @"Downloads\Online\bin", @"Downloads\Online\BattlEye" }) Directory.CreateDirectory(Path.Combine(dir, sub));
+            Check("chat, editor and music apps in the user folder are not games", !AntiCheat.Is(Path.Combine(dir, @"Users\me\AppData\Local\Discord\app-1.0\Discord.exe")) && !AntiCheat.Is(Path.Combine(dir, @"Users\me\AppData\Local\Programs\Editor\Code.exe")) && !AntiCheat.Is(Path.Combine(dir, @"Users\me\AppData\Roaming\Music\bin\Music.exe")) && !AntiCheat.Is(Path.Combine(dir, @"Users\me\tool\tool.exe")));
+            Check("a game with BattlEye inside a download folder still is", AntiCheat.Is(Path.Combine(dir, @"Downloads\Online\bin\online.exe")));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         var scan = Scene.Scan(System.Windows.Forms.Screen.AllScreens.Select(q1 => q1.Bounds).ToArray(), new HashSet<string>(), delegate { return false; });
@@ -194,6 +199,25 @@ static class LogicTests
             s = new PcSettings(file, root, false); Check("undo survives a restart", s.CanUndo); s.Undo();
             Check("old values are back", (int)get(themes, "AppsUseLightTheme") == 1 && (string)get(desk, "WallPaper") == @"C:\Pictures\my = photo ü.png" && (string)get(cols, "Background") == "10 20 30" && s.GetScreenOff() == 1800);
             Check("values that did not exist are removed again", get(themes, "SystemUsesLightTheme") == null && !s.CanUndo);
+
+            // ----- the person changes things between Apply and Undo -----
+            Action<string, string, object> put1 = delegate(string k, string n, object v) { using (var r = Registry.CurrentUser.CreateSubKey(k)) r.SetValue(n, v); }; string wa = Path.Combine(box, "wa.png"), wb = Path.Combine(box, "wb.png"); File.WriteAllText(wa, "a"); File.WriteAllText(wb, "b");
+            s = new PcSettings(file, root, false) { WindowsCopy = "" }; put1(desk, "WallPaper", wa); put1(themes, "AppsUseLightTheme", 1); s.Apply(true, 2, true, true, true);
+            put1(desk, "WallPaper", wb); s.Apply(true, 2, true, true, true); s = new PcSettings(file, root, false) { WindowsCopy = "", TestPlan = s.TestPlan }; s.Undo(); Check("a new background chosen between two Applies is the one that comes back", (string)get(desk, "WallPaper") == wb);
+            s = new PcSettings(file, root, false) { WindowsCopy = "" }; put1(desk, "WallPaper", wa); s.Apply(true, 2, true, true, true); put1(desk, "WallPaper", wb); put1(themes, "AppsUseLightTheme", 1); s.TestOff[s.TestPlan] = 600; s.Undo();
+            Check("Undo leaves alone what was changed by hand since", (string)get(desk, "WallPaper") == wb && (int)get(themes, "AppsUseLightTheme") == 1 && s.GetScreenOff() == 600 && !s.CanUndo && Directory.GetFiles(Path.Combine(box, "home"), "OLEDRest.background*").Length == 0);
+            var planA = Guid.NewGuid(); var planB = Guid.NewGuid(); s = new PcSettings(file, root, false) { TestPlan = planA }; s.TestOff[planA] = 900; s.TestOff[planB] = 1200; s.Apply(true, 2, false, false, false); s.TestPlan = planB; s.Undo(); Check("another power plan is on: the first one gets its time back, this one keeps its own", s.TestOff[planA] == 900 && s.TestOff[planB] == 1200);
+            s.TestPlan = planA; s.Apply(true, 2, false, false, false); s.TestPlan = planB; s.Apply(true, 3, false, false, false); Check("Apply with another plan", s.TestOff[planA] == 900 && s.TestOff[planB] == 180); s.Undo(); Check("and Undo after that", s.TestOff[planA] == 900 && s.TestOff[planB] == 1200 && !s.CanUndo);
+
+            // ----- Windows refuses one step, for example because of a company rule -----
+            s = new PcSettings(file, root, false) { WindowsCopy = "", TestRefuse = true }; put1(desk, "WallPaper", wa); string said = ""; try { s.Apply(true, 2, true, true, true); } catch (Exception e) { said = e.Message; }
+            Check("one refused step: the others are applied, and it is said", said == "refused" && (string)get(desk, "WallPaper") == "" && (int)get(themes, "AppsUseLightTheme") == 0 && s.CanUndo);
+            said = ""; try { s.Undo(); } catch (Exception e) { said = e.Message; } Check("Undo then brings all of it back without a complaint", said == "" && (string)get(desk, "WallPaper") == wa && (int)get(themes, "AppsUseLightTheme") == 1 && !s.CanUndo);
+            s.TestRefuse = false; s.Apply(true, 2, true, true, true); s.TestRefuse = true; try { s.Undo(); } catch (Exception e) { said = e.Message; } bool rest = (string)get(desk, "WallPaper") == wa && s.CanUndo; s.TestRefuse = false; s.Undo(); Check("refused during Undo: the rest is back, and the open step can be tried again", said == "refused" && rest && s.GetScreenOff() == 1800 && !s.CanUndo);
+
+            // ----- an undo file written by version 1.0.0 -----
+            File.WriteAllLines(file, new[] { "screenoff=1500", "taskbar=2", Cut(root, themes) + "|AppsUseLightTheme=d:1", Cut(root, desk) + "|WallPaper=s:" + wa, Cut(root, cols) + "|Background=s:1 2 3", "picture0=" + wa }); s = new PcSettings(file, root, false) { WindowsCopy = "" }; put1(desk, "WallPaper", ""); put1(cols, "Background", "0 0 0"); put1(themes, "AppsUseLightTheme", 0); s.Undo();
+            Check("an undo file from version 1.0.0 still works", (string)get(desk, "WallPaper") == wa && (string)get(cols, "Background") == "1 2 3" && (int)get(themes, "AppsUseLightTheme") == 1 && s.GetScreenOff() == 1500 && !s.CanUndo);
             Check("screen-off time can be read from Windows: " + new PcSettings(file, "", true).GetScreenOff() + " s", new PcSettings(file, "", true).GetScreenOff() > 0);
 
             // ----- the desktop background comes back, also when the picture was moved -----
@@ -208,10 +232,13 @@ static class LogicTests
             s = new PcSettings(file, root, false) { Pictures = delegate { return two; } }; s.Apply(false, 2, false, true, false); File.Delete(photo2);
             s = new PcSettings(file, root, false) { PutPicture = delegate(string id, string p) { put.Add(id + ">" + p); } }; s.Undo();
             Check("two screens, two pictures: each gets its own back", put.Count == 2 && put[0] == two[0].Key + ">" + photo && put[1] == two[1].Key + ">" + Path.Combine(box, "home", "OLEDRest.background1.jpg") && !s.CanUndo);
+            s = new PcSettings(file, root, false) { WindowsCopy = "" }; s.Apply(false, 2, false, true, false); put.Clear(); s.Pictures = delegate { return two.Take(1).ToList(); }; s.PutPicture = delegate(string id, string p) { put.Add(id); }; s.Undo(); Check("a new picture on one of two screens is the person's choice: left alone", (string)get(desk, "WallPaper") == "" && put.Count == 0 && !s.CanUndo); wall(photo); using (var k = Registry.CurrentUser.CreateSubKey(cols)) k.SetValue("Background", "10 20 30");
             s = new PcSettings(file, root, false) { Changing = delegate { return "slideshow"; } }; s.Apply(false, 2, true, true, false); Check("a slideshow is left alone, the rest is applied", (string)get(desk, "WallPaper") == photo && (int)get(themes, "AppsUseLightTheme") == 0 && s.LeftAlone == "slideshow"); s.Undo(); Check("and Undo does not touch it", (string)get(desk, "WallPaper") == photo);
             Console.WriteLine("      this PC: " + Backdrop.Pictures().Count + " connected screen(s), background that changes by itself: " + (Backdrop.Changing().Length == 0 ? "no" : Backdrop.Changing())); Check("Windows tells the background of every connected screen", Backdrop.Pictures().Count == System.Windows.Forms.Screen.AllScreens.Length);
 
             // ----- the app's own folder -----
+            string zipHome = Path.Combine(box, "zip"), storeHome = Path.Combine(box, "store"); Directory.CreateDirectory(zipHome); Directory.CreateDirectory(storeHome); foreach (var n in new[] { "OLEDRest.settings.ini", "OLEDRest.undo.ini", "OLEDRest.background0.png", "other.txt" }) File.WriteAllText(Path.Combine(zipHome, n), "old");
+            Home.Bring(zipHome, storeHome); Check("from the zip to the Store version: settings, list and Undo come along", Directory.GetFiles(storeHome).Length == 3 && File.Exists(Path.Combine(zipHome, "OLEDRest.undo.ini"))); File.WriteAllText(Path.Combine(storeHome, "OLEDRest.settings.ini"), "new"); Home.Bring(zipHome, storeHome); Home.Bring(Path.Combine(box, "nothing"), storeHome); Check("only once", File.ReadAllText(Path.Combine(storeHome, "OLEDRest.settings.ini")) == "new");
             string local = Path.Combine(box, "local"), beside = Path.Combine(box, "app"), home = Home.Folder(local, beside); Check("settings live in the person's own folder", !Store.On && home == Path.Combine(local, "OLEDRest") && Directory.Exists(home));
             File.WriteAllText(Path.Combine(box, "blocked"), ""); Check("no own folder possible: next to the app", Home.Folder(Path.Combine(box, "blocked"), beside) == beside && Home.Folder("", beside) == beside);
         }

@@ -53,51 +53,58 @@ namespace OLEDRest
             using (var k = Registry.CurrentUser.OpenSubKey(Themes)) return k != null && new[] { "AppsUseLightTheme", "SystemUsesLightTheme" }.All(n => { object v = k.GetValue(n); return v is int && (int)v == 0; });
         }
 
+        /// Saves what is there now, then changes it. Every step stands on its own: when Windows refuses one, the others still happen and the message says so.
         public void Apply(bool screenOff, int minutes, bool dark, bool blackWall, bool hideBar)
         {
             LeftAlone = blackWall ? Changing() : ""; if (LeftAlone.Length > 0) blackWall = false;
-            if (screenOff) { if (!old.Has("screenoff")) old.Set("screenoff", GetScreenOff().ToString()); }
-            if (dark) { Keep(Themes, "AppsUseLightTheme"); Keep(Themes, "SystemUsesLightTheme"); }
-            if (blackWall) { KeepPictures(); Keep(Desk, "WallPaper"); Keep(Cols, "Background"); Keep(Walls, "BackgroundType"); }
-            if (hideBar) { if (!old.Has("taskbar")) old.Set("taskbar", GetBar().ToString()); }
+            var bad = new List<string>(); string want = (minutes * 60).ToString(), before = old.Get("screenoff.set", null); bool first = !old.Has("screenoff");
+            if (screenOff && (screenOff = Try(bad, KeepScreenOff))) old.Set("screenoff.set", want);
+            if (dark) { Keep(Themes, "AppsUseLightTheme", 0); Keep(Themes, "SystemUsesLightTheme", 0); }
+            if (blackWall && !(old.Has(Desk + "|WallPaper") && Bare())) { ForgetPictures(InUse()); KeepPictures(); foreach (var k in new[] { new[] { Desk, "WallPaper" }, new[] { Cols, "Background" }, new[] { Walls, "BackgroundType" } }) Keep(k[0], k[1], null); }
+            if (hideBar && !(old.Has("taskbar") && (GetBar() & 1) == 1)) old.Set("taskbar", GetBar().ToString());
             old.Save();     // saved before anything is changed
 
-            if (screenOff) SetScreenOff((uint)minutes * 60);
-            if (dark) { Put(Themes, "AppsUseLightTheme", 0); Put(Themes, "SystemUsesLightTheme", 0); }
-            if (blackWall) { Put(Cols, "Background", "0 0 0"); Put(Walls, "BackgroundType", 1); Show("", 0); }
-            if (hideBar) SetBar(GetBar() | 1);
+            if (screenOff && !Try(bad, delegate { SetScreenOff(Plan(), uint.Parse(want)); })) { if (first) Forget("screenoff", "screenoff.plan", "screenoff.set"); else if (before != null) old.Set("screenoff.set", before); else Forget("screenoff.set"); old.Save(); }
+            if (dark) Try(bad, delegate { Put(Themes, "AppsUseLightTheme", 0); Put(Themes, "SystemUsesLightTheme", 0); });
+            if (blackWall) Try(bad, delegate { Put(Cols, "Background", "0 0 0"); Put(Walls, "BackgroundType", 1); Show("", 0); });
+            if (hideBar) Try(bad, delegate { SetBar(GetBar() | 1); });
             if (live && (dark || blackWall)) Announce();
+            Tell(bad);
         }
 
+        /// Brings the old values back. What the person has changed since then is left as it is. A step that fails is kept, so that Undo can be pressed again.
         public void Undo()
         {
-            uint n; int s;
-            if (uint.TryParse(old.Get("screenoff", ""), out n)) SetScreenOff(n);
-            if (int.TryParse(old.Get("taskbar", ""), out s)) SetBar(s);
-            bool wall = old.Has(Desk + "|WallPaper");
-            foreach (var k in new[] { Themes + "|AppsUseLightTheme", Themes + "|SystemUsesLightTheme", Cols + "|Background", Walls + "|BackgroundType", Desk + "|WallPaper" }) Restore(k);
-            if (wall)
-            {
-                string p = old.Get(Desk + "|WallPaper", ""); bool had = p.StartsWith("s:"); p = had ? p.Substring(2) : "";
-                if (live || had) Show(Found(p), ParseColour(old.Get(Cols + "|Background", "")));
-                for (int i = 0; old.Has("screen" + i); i++) { string v = old.Get("screen" + i, ""); int b = v.IndexOf('|'); PutPicture(v.Substring(0, b), Found(v.Substring(b + 1))); }
-            }
+            var bad = new List<string>();
+            if (Try(bad, UndoScreenOff)) Forget("screenoff", "screenoff.plan", "screenoff.set");
+            if (Try(bad, delegate { int s; if (int.TryParse(old.Get("taskbar", ""), out s) && (GetBar() & 1) == 1) SetBar(s); })) Forget("taskbar");
+            foreach (var n in new[] { "AppsUseLightTheme", "SystemUsesLightTheme" }) { string k = Themes + "|" + n; if (Try(bad, delegate { if (Ours(Themes, n, 0)) Restore(k); })) Forget(k); }
+            if (old.Has(Desk + "|WallPaper") && Try(bad, UndoPicture)) Forget(Cols + "|Background", Walls + "|BackgroundType", Desk + "|WallPaper");
             if (live) Announce();
-            foreach (var k in new[] { "screenoff", "taskbar", Themes + "|AppsUseLightTheme", Themes + "|SystemUsesLightTheme", Cols + "|Background", Walls + "|BackgroundType", Desk + "|WallPaper" }) old.Remove(k);
-            for (int i = 0; old.Has("screen" + i); i++) old.Remove("screen" + i);
-            for (int i = 0; old.Has("picture" + i); i++)
-            {
-                string p = old.Get("picture" + i, ""); old.Remove("picture" + i); if (Found(p, i) == p && !CopyName(i, p).Equals(p, StringComparison.OrdinalIgnoreCase)) try { File.Delete(CopyName(i, p)); } catch (Exception) { }      // a copy that is in use now has to stay
-            }
-            old.Save();
+            old.Save(); Tell(bad);
         }
+        void UndoPicture()
+        {
+            if (!Bare()) { ForgetPictures(InUse()); return; }
+            foreach (var k in new[] { Cols + "|Background", Walls + "|BackgroundType", Desk + "|WallPaper" }) Restore(k);
+            string p = old.Get(Desk + "|WallPaper", ""); bool had = p.StartsWith("s:"); p = had ? p.Substring(2) : ""; var used = new List<string>();
+            if (live || had) { used.Add(Found(p)); Show(Found(p), ParseColour(old.Get(Cols + "|Background", ""))); }
+            for (int i = 0; old.Has("screen" + i); i++) { string v = old.Get("screen" + i, ""); int b = v.IndexOf('|'); used.Add(Found(v.Substring(b + 1))); PutPicture(v.Substring(0, b), Found(v.Substring(b + 1))); }
+            ForgetPictures(used);
+        }
+
+        static bool Try(List<string> bad, Action a) { try { a(); return true; } catch (Exception e) { bad.Add(e.Message); return false; } }
+        static void Tell(List<string> bad) { if (bad.Count > 0) throw new Exception(string.Join(" ", bad.Distinct().ToArray())); }
+        void Forget(params string[] keys) { foreach (var k in keys) old.Remove(k); }
+        /// Is this still the value that Apply has set?
+        bool Ours(string key, string name, int set) { object v = Now(key, name); return v is int && (int)v == set; }
+        bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? "0 0 0") == "0 0 0" && Pictures().All(p => p.Value.Length == 0) && Changing().Length == 0; }
 
         // ----- the pictures themselves. People move and delete files, so a copy is kept for Undo. -----
         string CopyName(int i, string picture) { string x = System.IO.Path.GetExtension(picture); return System.IO.Path.Combine(folder, "OLEDRest.background" + i + (x.Length > 0 && x.Length < 6 ? x : ".jpg")); }
         void KeepPictures()
         {
-            if (old.Has(Desk + "|WallPaper")) return; string main = "";
-            main = Now(Desk, "WallPaper") as string ?? "";
+            string main = Now(Desk, "WallPaper") as string ?? "";
             var each = Pictures(); var all = new List<string> { main }; all.AddRange(each.Select(e => e.Value));
             if (each.Select(e => e.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1) for (int i = 0; i < each.Count; i++) old.Set("screen" + i, each[i].Key + "|" + each[i].Value);
             all = all.Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); Directory.CreateDirectory(folder);
@@ -106,6 +113,13 @@ namespace OLEDRest
                 old.Set("picture" + i, all[i]); string from = File.Exists(all[i]) ? all[i] : all[i] == main ? WindowsCopy : "";
                 try { if (from.Length > 0 && File.Exists(from) && new FileInfo(from).Length < 100000000) File.Copy(from, CopyName(i, all[i]), true); } catch (Exception) { }
             }
+        }
+        List<string> InUse() { var u = Pictures().Select(e => e.Value).ToList(); u.Add(Now(Desk, "WallPaper") as string ?? ""); return u; }
+        /// Drops the saved pictures. A copy that is the background now has to stay.
+        void ForgetPictures(List<string> used)
+        {
+            for (int i = 0; old.Has("screen" + i); i++) old.Remove("screen" + i);
+            for (int i = 0; old.Has("picture" + i); i++) { string c = CopyName(i, old.Get("picture" + i, "")); old.Remove("picture" + i); if (!used.Contains(c, StringComparer.OrdinalIgnoreCase)) try { File.Delete(c); } catch (Exception) { } }
         }
         string Found(string picture) { for (int i = 0; old.Has("picture" + i); i++) if (old.Get("picture" + i, "").Equals(picture, StringComparison.OrdinalIgnoreCase)) return Found(picture, i); return picture; }
         /// The picture where it always was, or our copy when it is gone or was only a passing copy made by Windows.
@@ -122,9 +136,9 @@ namespace OLEDRest
         }
 
         // ----- registry with backup. "d:" is a number, "s:" is text -----
-        void Keep(string key, string name)
+        void Keep(string key, string name, int? ours)
         {
-            string id = key + "|" + name; if (old.Has(id)) return;
+            string id = key + "|" + name; if (ours.HasValue && old.Has(id) && Ours(key, name, ours.Value)) return;      // our own value from last time is not worth saving
             object v = Now(key, name); old.Set(id, v == null ? Gone : v is int ? "d:" + (int)v : "s:" + v);
         }
         object Now(string key, string name)
@@ -157,7 +171,7 @@ namespace OLEDRest
         static void ShowWallpaper(string path, int colour) { if (Store.On) { Backdrop.Everywhere(path, colour); return; } SetSysColors(1, new[] { 1 }, new[] { colour }); SystemParametersInfo(20, 0, path, 3); }
         static void Announce() { UIntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1A, UIntPtr.Zero, "ImmersiveColorSet", 2, 400, out r); }
 
-        int testBar; uint testOff = 1800;
+        int testBar; public Guid TestPlan = Guid.NewGuid(); public readonly Dictionary<Guid, uint> TestOff = new Dictionary<Guid, uint>(); public bool TestRefuse;
         int GetBar() { if (!live) return testBar; var b = new BAR(); b.Size = Marshal.SizeOf(typeof(BAR)); return SHAppBarMessage(4, ref b).ToInt32(); }
         void SetBar(int s)
         {
@@ -166,18 +180,41 @@ namespace OLEDRest
         }
 
         static Guid video = new Guid("7516b95f-f776-4464-8c53-06167f40cc99"), off = new Guid("3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e");
-        public uint GetScreenOff()
+        /// The power plan in use. The time belongs to a plan, so both are saved.
+        Guid Plan()
         {
-            if (!live) return testOff;
-            IntPtr s; uint v = 0, e = PowerGetActiveScheme(IntPtr.Zero, out s); if (e == 0) { e = PowerReadACValueIndex(IntPtr.Zero, s, ref video, ref off, out v); LocalFree(s); }
-            if (e != 0) throw new Exception("Windows did not tell the present screen-off time (code " + e + ")."); return v;      // without it, Undo could not work
+            if (!live) return TestPlan; IntPtr s; uint e = PowerGetActiveScheme(IntPtr.Zero, out s); if (e != 0) throw new Exception("Windows did not tell its power plan (code " + e + ").");
+            try { return (Guid)Marshal.PtrToStructure(s, typeof(Guid)); } finally { LocalFree(s); }
         }
-        void SetScreenOff(uint seconds)
+        uint Read(Guid plan, out uint seconds)
         {
-            if (!live) { testOff = seconds; return; }
-            IntPtr s; if (PowerGetActiveScheme(IntPtr.Zero, out s) != 0) return;
-            uint e = PowerWriteACValueIndex(IntPtr.Zero, s, ref video, ref off, seconds); if (e == 0) PowerSetActiveScheme(IntPtr.Zero, s); LocalFree(s);
-            if (e != 0) throw new Exception("Windows did not accept the screen-off time (code " + e + ").");
+            if (!live) { if (!TestOff.TryGetValue(plan, out seconds)) seconds = 1800; return 0; }
+            var p = Marshal.AllocHGlobal(16); try { Marshal.StructureToPtr(plan, p, false); return PowerReadACValueIndex(IntPtr.Zero, p, ref video, ref off, out seconds); } finally { Marshal.FreeHGlobal(p); }
+        }
+        public uint GetScreenOff() { uint v, e = Read(Plan(), out v); if (e != 0) throw new Exception("Windows did not tell the present screen-off time (code " + e + ")."); return v; }      // without it, Undo could not work
+        void KeepScreenOff()
+        {
+            string plan = Plan().ToString(), now = GetScreenOff().ToString(), then = old.Get("screenoff.plan", plan);
+            if (old.Has("screenoff") && then == plan && old.Get("screenoff.set", now) == now) return;
+            if (then != plan) UndoScreenOff();      // another plan is in use now: the first one gets its own time back
+            old.Set("screenoff", now); old.Set("screenoff.plan", plan);
+        }
+        void UndoScreenOff()
+        {
+            uint was, now; Guid plan; if (!uint.TryParse(old.Get("screenoff", ""), out was)) return; if (!Guid.TryParse(old.Get("screenoff.plan", ""), out plan)) plan = Plan();
+            if (Read(plan, out now) == 2 || old.Get("screenoff.set", now.ToString()) != now.ToString()) return;      // that plan is gone, or the person chose another time
+            SetScreenOff(plan, was);
+        }
+        void SetScreenOff(Guid plan, uint seconds)
+        {
+            if (!live) { if (TestRefuse) throw new Exception("refused"); TestOff[plan] = seconds; return; }
+            var p = Marshal.AllocHGlobal(16);
+            try
+            {
+                Marshal.StructureToPtr(plan, p, false); uint e = PowerWriteACValueIndex(IntPtr.Zero, p, ref video, ref off, seconds); if (e == 0 && plan == Plan()) PowerSetActiveScheme(IntPtr.Zero, p);
+                if (e != 0) throw new Exception("Windows did not accept the screen-off time (code " + e + ").");
+            }
+            finally { Marshal.FreeHGlobal(p); }
         }
     }
 }

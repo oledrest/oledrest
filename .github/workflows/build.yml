@@ -13,7 +13,7 @@ jobs:
       - run: ./build.ps1 -Tests
       - name: tests that need no screen
         run: |
-          $list = @('ChangeTest', 'SkyTest') + ('a', 'b' | ForEach-Object { $b = $_; 'none', 'dark', 'light', 'other' | ForEach-Object { "Boards sim $b $_" } })
+          $list = @('ChangeTest', 'SkyTest', 'StartTest', 'StartTest keyboards') + ('a', 'b' | ForEach-Object { $b = $_; 'none', 'dark', 'light', 'other' | ForEach-Object { "Boards sim $b $_" } })
           $run = foreach ($t in $list) {
             $name, $rest = $t -split ' ', 2; $log = "$env:RUNNER_TEMP\$($t -replace ' ', '-').txt"
             $start = @{ FilePath = "release\tests\$name.exe"; RedirectStandardOutput = $log; NoNewWindow = $true; PassThru = $true }

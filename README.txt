@@ -23,19 +23,20 @@ What it does while you use the PC
 - Leaves light pages, photos, films and moving pictures alone.
 - After 2.5 minutes without input, covers a still picture with black, for example a
   paused game that keeps the screen awake. Any touch brings the picture back.
-  It never does this during a call, while the screen is shared or recorded, or during a
-  PowerPoint or LibreOffice slide show. With sound it waits longer or does not do it.
+  It does not do this while Windows reports a call or a shared or recorded screen, or
+  during a PowerPoint or LibreOffice slide show. With sound it waits longer or not at all.
 - Leaves apps and games on your list alone. Part 3 of the window is the list.
 
 Games
 - Dimming in games and full-screen video is off until you turn it on in part 2.
 - Known games with anti-cheat are found by name or by the anti-cheat files next to them.
   While one is on screen, OLEDRest does not read, dim or cover the screen. No list is
-  complete, so add your other online games in part 3. Whether a tool like this is allowed
-  is up to each game.
+  complete, so add your other online games in part 3 and play them in full screen: then
+  that screen is not read either. Whether a tool like this is allowed is up to each game.
 
 Good to know
-- It looks after every connected screen, but has only been tested with one so far.
+- OLEDRest is new. If something looks wrong, for example with HDR or several screens,
+  please write to us: github.com/oledrest/oledrest/issues
 - It reads the screens only inside this PC, saves no pictures of them and never goes
   online. More in PRIVACY.txt.
 - It slows wear. It cannot repair burn-in or promise that burn-in never happens.

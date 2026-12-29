@@ -16,8 +16,9 @@ namespace OLEDRest
         static readonly HashSet<string> Names = new HashSet<string>(("valorant,valorant-win64-shipping,cs2,csgo,fortniteclient-win64-shipping,r5apex,r5apex_dx12,rainbowsix,rainbowsix_dx11,rainbowsix_vulkan,cod,league of legends,overwatch," +
             "escapefromtarkov,pubg,tslgame,rustclient,faceitclient,destiny2,genshinimpact,dota2,marvel-win64-shipping,deadlock,bf6,fc26,eafc26,robloxplayerbeta,wow,wowclassic,wowt,diablo iv,starrail,zenlesszonezero,yuanshen").Split(','));
         static readonly string[] Files = { "easyanticheat", "battleye", "beservice", "start_protected_game", "eaanticheat", "anticheatexpert", "gameguard", "nprotect", "xigncode", "punkbuster", "equ8", "faceit", "randgrid.sys", "mhyprot", "hoyokprotect" };
-        // Folders that hold many different games. Looking there would mix them up.
-        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "windows", "users", "ubisoft game launcher" };
+        // Folders that hold many different games or apps. Looking there would mix them up: BattlEye, for example, leaves a folder in "Local", where Discord and many others live.
+        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "windows", "users", "ubisoft game launcher",
+            "programdata", "appdata", "local", "locallow", "roaming", "programs", "packages", "windowsapps", "modifiablewindowsapps", "temp", "downloads", "desktop", "documents", "onedrive" };
         static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
 
         public static bool Is(string path)
@@ -32,7 +33,7 @@ namespace OLEDRest
             try
             {
                 var d = new DirectoryInfo(Path.GetDirectoryName(path));
-                for (int up = 0; up < 5 && d != null && d.Parent != null && !Shared.Contains(d.Name.ToLowerInvariant()); up++, d = d.Parent)
+                for (int up = 0; up < 5 && d != null && d.Parent != null && !Shared.Contains(d.Name.ToLowerInvariant()) && !d.Parent.Name.Equals("Users", StringComparison.OrdinalIgnoreCase); up++, d = d.Parent)
                     foreach (var e in d.EnumerateFileSystemInfos()) { string n = e.Name.ToLowerInvariant(); if (Files.Any(f => n.StartsWith(f))) return true; }
             }
             catch (Exception) { }
@@ -63,7 +64,7 @@ namespace OLEDRest
         public static Scene Scan(Rectangle[] screens, HashSet<string> leave, Func<string, bool> antiCheat)
         {
             var sc = new Scene { Screens = screens.Select(b => new ScreenView { Bounds = b }).ToArray(), FrontPath = Win.PathOf(Win.GetForegroundWindow()) };
-            var taken = screens.Select(s => new bool[GX * GY]).ToArray(); int left = screens.Length * GX * GY;
+            var taken = screens.Select(s => new bool[GX * GY]).ToArray(); int left = screens.Length * GX * GY; var above = new List<Rectangle>();
             Win.Each(delegate(IntPtr h)
             {
                 Rectangle r; if (!Win.Shows(h, out r)) return true;
@@ -76,13 +77,16 @@ namespace OLEDRest
                         if (taken[s][i]) continue;
                         if (r.Contains(b.X + (i % GX * 2 + 1) * b.Width / (GX * 2), b.Y + (i / GX * 2 + 1) * b.Height / (GY * 2))) { taken[s][i] = true; got++; left--; }
                     }
-                    if (got == 0 || shell) continue;
+                    // A mini player or a thin bar can lie between the points. It counts for the list when no other window hides it.
+                    bool tiny = got == 0 && leave.Count > 0 && r.Width >= 40 && r.Height >= 20 && (r.Width < b.Width / GX || r.Height < b.Height / GY) && !above.Any(a => a.Contains(r));
+                    if ((got == 0 && !tiny) || shell) continue;
                     if (path == null) { path = Win.PathOf(h); exe = ExeOf(path); }
                     var v = sc.Screens[s];
                     if (got > GX * GY * 0.9 && r.Contains(b) && !Win.OrdinaryMaximised(h)) { v.Full = true; v.FullApp = exe; if (exe.Length == 0) v.LeaveAll = true; }   // unknown full-screen app: hands off
                     if (exe.Length > 0 && leave.Contains(exe)) { v.LeaveAreas.Add(Rectangle.Intersect(r, b)); sc.LeftAlone = path; if (got > GX * GY * 0.9) v.LeaveAll = true; }
-                    if (sc.AntiCheatApp.Length == 0 && antiCheat(path)) sc.AntiCheatApp = path;
+                    if (got > 0 && sc.AntiCheatApp.Length == 0 && antiCheat(path)) sc.AntiCheatApp = path;
                 }
+                above.Add(r);
                 return left > 0;
             });
             return sc;

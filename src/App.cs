@@ -12,10 +12,10 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("OLEDRest")]
 [assembly: AssemblyProduct("OLEDRest")]
-[assembly: AssemblyCompany("OLEDRest")]
+[assembly: AssemblyCompany("Plainly Useful")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 The OLEDRest authors, MIT licence")]
 [assembly: AssemblyDescription("Helps to slow the wear of an OLED screen")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]      // never load a stray file that lies next to the app
 
 namespace OLEDRest
@@ -72,7 +72,7 @@ namespace OLEDRest
     {
         readonly Ini cfg; readonly PcSettings pc; Engine engine; NotifyIcon tray; readonly float f; bool quitting, startHidden;
         Toggle tAnti, tOff, tDark, tWall, tBar, tDim, tGames, tBlack, tRemind, tBoot; Label status, detail, pcMsg, liveMsg, antiMsg, leaveMsg, empty; ListBox list; Label savedOn; DateTime savedAt = DateTime.MinValue; const string LiveNote = "These switches work right away. No Apply needed.", LiveNote2 = "Never dimmed, never covered. Works right away."; Button undo; NumericUpDown mins; Button strength; int strong; static readonly string[] Levels = { "Light", "Normal", "Strong" }; static readonly double[] Darker = { 0.20, 0.30, 0.45 };
-        readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer(); double onMinutes; DateTime? offSince; DateTime lastTick = DateTime.UtcNow, pauseUntil = DateTime.MinValue; bool screenOff;
+        readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer(); double onMinutes; DateTime? offSince; DateTime lastTick = DateTime.UtcNow, pauseUntil = DateTime.MinValue; bool screenOff, bootQuiet, bootAsked;
         ToolStripMenuItem mPause, mSkip, mBlack; Label keyHint; FitForm fit; string lastOther = "";
 
         public MainForm(string folder, bool hidden)
@@ -85,7 +85,7 @@ namespace OLEDRest
             if (!DateTime.TryParse(cfg.Get("lastSeen", ""), null, System.Globalization.DateTimeStyles.RoundtripKind, out seen) || DateTime.UtcNow - seen > TimeSpan.FromMinutes(10)) onMinutes = 0;
             SystemEvents.SessionSwitch += OnSession; SystemEvents.DisplaySettingsChanged += OnDisplay;
             var id = new Guid("6fe69556-704a-47a0-8f24-c28d936fda47"); Native.RegisterPowerSettingNotification(Handle, ref id, 0);
-            bool key = Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B); keyHint.Visible = key; if (key) mBlack.ShortcutKeyDisplayString = "Ctrl+Alt+B";     // another app may already use it
+            bool key = !Native.TypesWithAltGr((uint)Keys.B) && Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B); keyHint.Visible = key; if (key) mBlack.ShortcutKeyDisplayString = "Ctrl+Alt+B";     // another app may already use it
             engine.Start(); tick.Interval = 1000; tick.Tick += delegate { Tick(); }; tick.Start();
         }
 
@@ -128,8 +128,8 @@ namespace OLEDRest
             tBoot = Row(b, "Start with Windows", 4, null, false); tBoot.Checked = BootOn();
             tBoot.CheckedChanged += delegate
             {
-                if (SetBoot(tBoot.Checked)) { Saved(liveMsg); return; }
-                if (tBoot.Checked) { tBoot.Checked = false; Store.Page("startupapps"); Saved(liveMsg); liveMsg.Text = "Windows has this off. Switch OLEDRest on in the page that opened."; }
+                if (bootQuiet) return; if (SetBoot(tBoot.Checked)) { Saved(liveMsg); return; }
+                if (tBoot.Checked) { ShowBoot(false); bootAsked = true; Store.Page("startupapps"); Saved(liveMsg); liveMsg.Text = "Windows has this off. Switch OLEDRest on in the page that opened."; }
             };
             foreach (var t in new[] { tDim, tGames, tBlack, tRemind }) t.CheckedChanged += delegate { Push(); Saved(liveMsg); };
 
@@ -152,6 +152,9 @@ namespace OLEDRest
             var area = Screen.FromPoint(Cursor.Position).WorkingArea.Size;       // small screens get scroll bars instead of a window that does not fit
             if (Height > area.Height || Width > area.Width) { AutoScroll = true; AutoScrollMinSize = ClientSize; Size = new Size(Math.Min(Width + S(20), area.Width), Math.Min(Height, area.Height)); }
         }
+        void ShowBoot(bool on) { bootQuiet = true; tBoot.Checked = on; bootQuiet = false; }
+        /// Back from the Windows page: show what was chosen there.
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); if (bootAsked) ShowBoot(BootOn()); }
         static int Clamp(string v, int lo, int hi) { int n; return int.TryParse(v, out n) ? Math.Max(lo, Math.Min(hi, n)) : lo; }
         static T Put<T>(Control p, T c, int x, int y, int w, int h) where T : Control { c.Bounds = new Rectangle(x, y, w, h); p.Controls.Add(c); return c; }
         Panel Card(int x, int y, int w, int h, string title)
@@ -241,7 +244,7 @@ namespace OLEDRest
         sealed class LeaveItem { public string Exe, Name; public override string ToString() { return Name; } }
         void AntiText()
         {
-            antiMsg.Text = tAnti.Checked ? "Known ones are found automatically. Then the screen is not read or dimmed. No list is complete, so add your other online games here." : "Off: OLEDRest now works in these games too. That may be against their rules, so it is at your own risk.";
+            antiMsg.Text = tAnti.Checked ? "Known ones are found automatically. Then the screen is not read or dimmed. Add your other online games here and play them in full screen." : "Off: OLEDRest now works in these games too. That may be against their rules, so it is at your own risk.";
             antiMsg.ForeColor = tAnti.Checked ? Look.Soft : Color.FromArgb(214, 164, 84);
         }
         void LoadLeave()
@@ -294,7 +297,12 @@ namespace OLEDRest
         }
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        static bool BootOn() { if (Store.On) return Store.StartOn(); using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("OLEDRest") != null; }
+        static bool BootOn() { if (Store.On) return Store.StartOn(); using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) if (k == null || k.GetValue("OLEDRest") == null) return false; return !BootBlocked(); }
+        /// Switched off in Task Manager or in the Windows settings. Only the person can switch it on again, there.
+        static bool BootBlocked()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run")) { var v = k == null ? null : k.GetValue("OLEDRest") as byte[]; return v != null && v.Length > 0 && (v[0] & 1) == 1; }
+        }
         /// The app was moved: let Windows start it from its new place.
         public static void FixBoot()
         {
@@ -311,7 +319,7 @@ namespace OLEDRest
             if (Store.On) return Store.SetStart(on);
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 if (on) k.SetValue("OLEDRest", "\"" + Application.ExecutablePath + "\" --hidden"); else k.DeleteValue("OLEDRest", false);
-            return true;
+            return !on || !BootBlocked();
         }
 
         void OnSession(object s, SessionSwitchEventArgs e)
@@ -340,7 +348,12 @@ namespace OLEDRest
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (!quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
-            tick.Stop(); SystemEvents.SessionSwitch -= OnSession; SystemEvents.DisplaySettingsChanged -= OnDisplay; tray.Visible = false; engine.Dispose(); base.OnFormClosing(e);
+            base.OnFormClosing(e);
+        }
+        /// Only now it is really over. Windows also asks "may I shut down?", and the person can still say no to that.
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            tick.Stop(); SystemEvents.SessionSwitch -= OnSession; SystemEvents.DisplaySettingsChanged -= OnDisplay; tray.Visible = false; engine.Dispose(); base.OnFormClosed(e);
         }
         public void FlipForTest() { tRemind.Checked = !tRemind.Checked; }
         public void QuitForTest() { quitting = true; Close(); }
@@ -360,10 +373,11 @@ namespace OLEDRest
             if (Environment.OSVersion.Version.Build < 19041) { MessageBox.Show("OLEDRest needs Windows 11, or Windows 10 version 2004 or newer.", "OLEDRest"); return; }      // older ones cannot leave our own dimming out of the reading
             bool first; using (var one = new Mutex(true, "OLEDRest.One", out first))
             {
-                if (!first) { PostMessage(new IntPtr(0xffff), ShowMessage, IntPtr.Zero, IntPtr.Zero); return; }
+                bool hidden = args.Contains("--hidden") || Store.AtSignIn();
+                if (!first) { if (!hidden) PostMessage(new IntPtr(0xffff), ShowMessage, IntPtr.Zero, IntPtr.Zero); return; }
                 Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
                 MainForm.FixBoot();
-                Application.Run(new MainForm(Home.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Path.GetDirectoryName(Application.ExecutablePath)), args.Contains("--hidden") || Store.AtSignIn()));
+                Application.Run(new MainForm(Home.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Path.GetDirectoryName(Application.ExecutablePath)), hidden));
             }
         }
     }

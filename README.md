@@ -32,7 +32,7 @@ No app can promise that. Burn-in is uneven wear, and OLEDRest makes the brightes
 In a test with a full-screen 4K picture at 120 Hz, none of 9,685 frames were late, with up to 10 dark patches on screen. In a test that kept every processor core busy, one frame every 10 seconds took about 2 ms longer. Measured on an NVIDIA RTX 5070.
 
 **Can I use it with online games?**
-Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window. Whether a tool like this is allowed is up to each game.
+Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window and play them in full screen: then that screen is not read either. Whether a tool like this is allowed is up to each game.
 
 **Does it look at my screen?**
 Yes, but only inside your PC. It saves no pictures and has no internet code at all. [PRIVACY.md](PRIVACY.md) lists everything it looks at.

@@ -1,6 +1,6 @@
 # OLEDRest privacy
 
-Last changed: 28 December 2026, version 1.0.0
+Last changed: 29 December 2026, version 1.0.1
 
 **OLEDRest collects nothing and sends nothing.** It has no internet code, no account, no ads and no tracking. Everything below happens on your PC and stays there.
 
@@ -19,6 +19,8 @@ In the folder `%LOCALAPPDATA%\OLEDRest`, or for the Microsoft Store version in t
 - **OLEDRest.settings.ini**: your choices, your list of apps, how long the screen has been on, and when the app last ran.
 - **OLEDRest.undo.ini**: your old Windows settings, so Undo can bring them back. This includes the location of your old desktop background, which can contain your Windows user name.
 - **OLEDRest.background…**: a copy of your old desktop background, in case the original is moved or deleted.
+
+If you used the zip version before, the Store version copies these files once from the old folder, so that Undo and your list still work.
 
 With "Start with Windows" turned on, Windows also keeps one entry with the location of the app.
 

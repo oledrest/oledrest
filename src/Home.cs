@@ -13,8 +13,14 @@ namespace OLEDRest
         public static string Folder(string local, string besideApp)
         {
             if (string.IsNullOrEmpty(local)) return besideApp; string to = Store.On ? Store.Folder(local) : Path.Combine(local, "OLEDRest");
-            try { Directory.CreateDirectory(to); } catch (Exception) { }
+            try { Directory.CreateDirectory(to); if (Store.On) Bring(Path.Combine(local, "OLEDRest"), to); } catch (Exception) { }
             return Directory.Exists(to) ? to : besideApp;
+        }
+        /// The first start after changing from the zip to the Store version: take the settings, the list and the undo file along.
+        public static void Bring(string from, string to)
+        {
+            if (!Directory.Exists(from) || Directory.GetFiles(to, "OLEDRest.*").Length > 0) return;
+            foreach (var f in Directory.GetFiles(from, "OLEDRest.*")) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), false);
         }
     }
 
