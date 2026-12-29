@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 11 screen won’t turn off? Find what keeps it on</title>
+<meta name="description" content="Find the app that keeps your Windows 11 screen on with one command, also without administrator rights. With a tested list of what does it and what does not.">
+<link rel="canonical" href="https://oledrest.com/screen-wont-turn-off">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="stylesheet" href="/style.css?v=7">
+<meta name="theme-color" content="#08090c">
+<meta property="og:site_name" content="OLEDRest">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://oledrest.com/screen-wont-turn-off">
+<meta property="og:title" content="Windows 11 screen won’t turn off? Find what keeps it on">
+<meta property="og:description" content="Find the app that keeps your Windows 11 screen on with one command, also without administrator rights. With a tested list of what does it and what does not.">
+<meta property="og:image" content="https://oledrest.com/share.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Windows 11 screen won’t turn off? Find what keeps it on","description":"Find the app that keeps your Windows 11 screen on with one command, also without administrator rights. With a tested list of what does it and what does not.","image":"https://oledrest.com/share.png","datePublished":"2026-12-29","dateModified":"2026-12-29","mainEntityOfPage":"https://oledrest.com/screen-wont-turn-off","author":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"},"publisher":{"@type":"Organization","name":"Plainly Useful","url":"https://oledrest.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"OLEDRest","item":"https://oledrest.com/"},{"@type":"ListItem","position":2,"name":"Windows 11 screen won’t turn off? Find what keeps it on"}]}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">OLEDRest</a>
+  <nav aria-label="Pages"><a href="/features">Features</a><a href="/#guides">Guides</a><a href="/#questions">Questions</a><a href="/privacy">Privacy</a><a href="https://github.com/oledrest/oledrest">Source code</a></nav>
+</header>
+<main class="wrap page guide" id="main">
+<h1>Windows 11 screen won’t turn off? Find what keeps it on</h1>
+<p class="lead">Often an app has asked Windows to keep the screen on, for example a video that is still playing somewhere. The command <code>powercfg /requests</code> names the app. If you are not an administrator, a second command further down at least tells you whether something is asking.</p>
+<h2>Find the app</h2>
+<ol>
+<li>Right-click the Start button and choose <b>Terminal (Admin)</b>.</li>
+<li>Type <code>powercfg /requests</code> and press Enter.</li>
+<li>Look at the part called <b>DISPLAY</b>. If it says “None”, no app is keeping the screen on. If a program is listed there, that is the one.</li>
+</ol>
+<p>Close that program, or stop what is playing in it, and run the command again. <a href="https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options">Microsoft</a> describes the list as the requests that stop the PC from switching off the display or going to sleep.</p>
+<h2>Without administrator rights</h2>
+<p>Windows also answers a simple question to everybody: is anything keeping the screen on? Open Terminal in the normal way and paste these two lines:</p>
+<pre><code>$t = Add-Type -PassThru -Name Power -MemberDefinition '[DllImport("powrprof.dll")] public static extern uint CallNtPowerInformation(int l, IntPtr i, int n, out uint o, int m);'
+$s = 0; [void]$t::CallNtPowerInformation(16, 0, 0, [ref]$s, 4); if ($s -band 2) { 'Something keeps the screen on' } else { 'Nothing keeps the screen on' }</code></pre>
+<p>It does not say who. Close one app after the other, press the up arrow and Enter to ask again, and see when the answer changes. The lines change nothing on your PC: they only read <a href="https://learn.microsoft.com/en-us/windows/win32/api/powerbase/nf-powerbase-callntpowerinformation">a value that Microsoft documents</a>.</p>
+<h2>What kept the screen on in our test</h2>
+<p>We opened these things one after the other and asked Windows four times a second. Chrome 159 and Edge 159 gave the same answers.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">What was open</th><th scope="col">Keeps the screen on?</th></tr></thead>
+<tbody>
+<tr><th scope="row">Video with sound, playing</th><td><b>Yes</b>, even when it is small</td></tr>
+<tr><th scope="row">Video without sound, playing large</th><td><b>Yes</b></td></tr>
+<tr><th scope="row">Video without sound, playing small</th><td>No</td></tr>
+<tr><th scope="row">Paused video</th><td>No</td></tr>
+<tr><th scope="row">Only sound or music in the browser</th><td>No</td></tr>
+<tr><th scope="row">Web page that asks for it</th><td><b>Yes</b>. Pages have a function for this, meant for things like recipes and maps</td></tr>
+<tr><th scope="row">PowerPoint, file open</th><td>No</td></tr>
+<tr><th scope="row">PowerPoint, slide show running</th><td><b>Yes</b></td></tr>
+</tbody></table></div>
+<p>So a paused film is not the reason, but a silent video that fills most of a window can be. Tested on 29 December 2026 with Windows 11 version 26H2. Large means 900 pixels wide in a 1,000 pixel window, small means 200.</p>
+<h2>Nothing is listed, and it still stays on</h2>
+<ul>
+<li><b>The time is too long, or set to Never.</b> Look in Settings, System, Power &amp; battery, <a href="https://support.microsoft.com/en-us/windows/experience/power-battery/power-settings-in-windows-11">Screen, sleep, &amp; hibernate timeouts</a>. A laptop has one time for the battery and one for when it is plugged in.</li>
+<li><b>Something acts like your hand.</b> A mouse on a table that shakes, or a worn controller stick, can look like you are there. Unplug them once and wait.</li>
+<li><b>The PC did switch off, but the screen did not.</b> Some TVs go on showing “no signal”. See <a href="/oled-tv-as-monitor">OLED TV as a PC monitor</a>.</li>
+</ul>
+<h2>Tell Windows to ignore one app</h2>
+<p>Windows can ignore the request of a single program. The <a href="https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options">Microsoft page</a> shows it under <code>/requestsoverride</code>. Think twice: the screen then also goes off during a film in that program. We have not tried it, and closing the program is simpler.</p>
+<h2>If you have an OLED screen</h2>
+<p>A still picture that stays on for hours is what an OLED should not have. A paused game is typical, because games often keep the screen on. We made <a href="/">OLEDRest</a> for this. It covers a still picture with black after about two and a half minutes without you, also when an app keeps the screen on, and leaves films, calls and slide shows alone. The usual <a href="/oled-windows-settings">Windows settings for an OLED screen</a> come first.</p>
+<p class="small by">Checked on 29 December 2026. Published by Plainly Useful, the maker of OLEDRest. Written with the help of AI; the facts come from the linked pages and our own tests.</p>
+<h2>More guides</h2>
+<ul><li><a href="/oled-windows-settings">Windows 11 settings that slow OLED burn-in</a></li><li><a href="/oled-taskbar">OLED taskbar burn-in: hide it, dim it or leave it?</a></li><li><a href="/oled-tv-as-monitor">OLED TV as a PC monitor: how to avoid burn-in</a></li></ul>
+</main>
+<footer class="wrap"><p>OLEDRest is free and open source, published by Plainly Useful. This site uses no cookies and no tracking.</p><p><a href="/privacy">Privacy</a> <a href="https://github.com/oledrest/oledrest/issues">Report a problem</a> <a href="https://github.com/oledrest/oledrest/blob/main/LICENSE">MIT licence</a></p></footer>
+</body>
+</html>

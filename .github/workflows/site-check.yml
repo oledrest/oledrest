@@ -10,7 +10,7 @@ jobs:
     steps:
       - run: |
           set -eu
-          for p in / /features /privacy /oled-windows-settings /oled-taskbar /oled-tv-as-monitor /dimming-test; do
+          for p in / /features /privacy /oled-windows-settings /oled-taskbar /oled-tv-as-monitor /dimming-test /screen-wont-turn-off /oled-game-hud; do
             code=$(curl -sS -m 30 --retry 3 -o /dev/null -w '%{http_code}' "https://oledrest.com$p")
             [ "$code" = 200 ] || { echo "$p gives $code"; exit 1; }
           done
