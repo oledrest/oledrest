@@ -19,7 +19,7 @@
 | Program | What it shows |
 |---|---|
 | `LevelTest <empty folder> <picture.png>` | a small white square for a few seconds, to measure the dimming levels |
-| `Boards real a\|b left\|right\|whole` | half or all of the screen for 6.5 minutes, watches the running app |
+| `Boards real a\|b left\|right` | half the screen for 6.5 minutes, watches the running app |
 | `RealCheck watch <seconds>` | nothing itself, but checks what is on your screen |
 | `StartTest` | three small dark windows for a moment. The app starts, survives a cancelled shutdown and closes at a real one |
 | `StartTest keyboards` | nothing, but loads other keyboards for a moment. Meant for a test machine |

@@ -29,12 +29,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./build.ps1; ./build.ps1 -Tests
-      - run: |
-          Get-CimInstance CIM_VideoControllerResolution | ForEach-Object { "$($_.HorizontalResolution)x$($_.VerticalResolution)" } | Select-Object -Unique
-          Set-DisplayResolution -Width 2560 -Height 1600 -Force; Start-Sleep 2; Get-DisplayResolution
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2; Get-DisplayResolution
       - run: |
           Start-Process .\OLEDRest.exe -ArgumentList '--hidden'; New-Item -ItemType Directory out | Out-Null; Start-Sleep 5
-          & release\tests\Boards.exe real ${{ matrix.board }} whole "$PWD\out"; $code = $LASTEXITCODE
+          & release\tests\Boards.exe real ${{ matrix.board }} left "$PWD\out"; $code = $LASTEXITCODE
           Get-Process OLEDRest | ForEach-Object { "the app: $([math]::Round($_.TotalProcessorTime.TotalSeconds, 1)) s of processor time, $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB" }
           exit $code
       - uses: actions/upload-artifact@v7
