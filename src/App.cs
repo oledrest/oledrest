@@ -15,7 +15,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Plainly Useful")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 The OLEDRest authors, MIT licence")]
 [assembly: AssemblyDescription("Helps to slow the wear of an OLED screen")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]      // never load a stray file that lies next to the app
 
 namespace OLEDRest
@@ -85,8 +85,16 @@ namespace OLEDRest
             if (!DateTime.TryParse(cfg.Get("lastSeen", ""), null, System.Globalization.DateTimeStyles.RoundtripKind, out seen) || DateTime.UtcNow - seen > TimeSpan.FromMinutes(10)) onMinutes = 0;
             SystemEvents.SessionSwitch += OnSession; SystemEvents.DisplaySettingsChanged += OnDisplay;
             var id = new Guid("6fe69556-704a-47a0-8f24-c28d936fda47"); Native.RegisterPowerSettingNotification(Handle, ref id, 0);
-            bool key = !Native.TypesWithAltGr((uint)Keys.B) && Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B); keyHint.Visible = key; if (key) mBlack.ShortcutKeyDisplayString = "Ctrl+Alt+B";     // another app may already use it
+            Shortcut();
             engine.Start(); tick.Interval = 1000; tick.Tick += delegate { Tick(); }; tick.Start();
+        }
+
+        bool? typing; bool key;
+        /// Ctrl+Alt+B, unless a keyboard needs it to type a sign. Looked at again now and then, because keyboards are added and removed. Another app may already use the shortcut.
+        void Shortcut()
+        {
+            bool t = Native.TypesWithAltGr((uint)Keys.B); if (typing == t) return; typing = t;
+            if (key) Native.UnregisterHotKey(Handle, 1); key = !t && Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B); keyHint.Visible = key; mBlack.ShortcutKeyDisplayString = key ? "Ctrl+Alt+B" : "";
         }
 
         int S(double v) { return (int)Math.Round(v * f); }
@@ -223,7 +231,7 @@ namespace OLEDRest
             if (engine.Paused != Paused) { engine.Paused = Paused; tray.Icon = MakeIcon(Paused); }
             if (screenOff) { if (offSince.HasValue && now - offSince.Value > TimeSpan.FromMinutes(10)) onMinutes = 0; } else if (!engine.IsBlack) onMinutes += min;
             string front = engine.Scene.FrontPath, fe = Scene.ExeOf(front); if (fe.Length > 0 && fe != "oledrest" && fe != "explorer") lastOther = front;
-            if (now.Second % 30 == 0) { cfg.Set("onMinutes", ((int)onMinutes).ToString()); cfg.Set("lastSeen", now.ToString("o")); Save(); }
+            if (now.Second % 30 == 0) { cfg.Set("onMinutes", ((int)onMinutes).ToString()); cfg.Set("lastSeen", now.ToString("o")); Save(); Shortcut(); }
 
             if (tRemind.Checked && !screenOff && !engine.IsBlack && !engine.Scene.AnyFull && onMinutes >= 240)
             {
@@ -292,7 +300,7 @@ namespace OLEDRest
         void UndoPc()
         {
             Cursor = Cursors.WaitCursor;
-            try { pc.Undo(); pcMsg.Text = Store.On && PcSettings.IsDark() ? "Your old settings are back. Dark mode: change it in Windows." : "Your old settings are back."; } catch (Exception e) { pcMsg.Text = "Undo did not finish: " + e.Message; }
+            try { pc.Undo(); pcMsg.Text = Store.On && PcSettings.IsDark() ? "Your old settings are back. Dark mode: change it in Windows." : pc.Chosen ? "Your old settings are back. Your new background stays." : "Your old settings are back."; } catch (Exception e) { pcMsg.Text = "Undo did not finish: " + e.Message; }
             undo.Visible = pc.CanUndo; Cursor = Cursors.Default;
         }
 

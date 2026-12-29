@@ -47,6 +47,7 @@ namespace OLEDRest
         readonly string folder; public string WindowsCopy = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper");
         public Func<string> Changing; public Func<List<KeyValuePair<string, string>>> Pictures; public Action<string, string> PutPicture; public Action<string, int> Show;
         public string LeftAlone = "";       // the kind of background that Apply did not touch
+        public bool Chosen;                 // Undo left a background as it is, because the person has chosen it since
         public bool CanUndo { get { return old.Count > 0; } }
         public static bool IsDark()
         {
@@ -60,7 +61,7 @@ namespace OLEDRest
             var bad = new List<string>(); string want = (minutes * 60).ToString(), before = old.Get("screenoff.set", null); bool first = !old.Has("screenoff");
             if (screenOff && (screenOff = Try(bad, KeepScreenOff))) old.Set("screenoff.set", want);
             if (dark) { Keep(Themes, "AppsUseLightTheme", 0); Keep(Themes, "SystemUsesLightTheme", 0); }
-            if (blackWall && !(old.Has(Desk + "|WallPaper") && Bare())) { ForgetPictures(InUse()); KeepPictures(); foreach (var k in new[] { new[] { Desk, "WallPaper" }, new[] { Cols, "Background" }, new[] { Walls, "BackgroundType" } }) Keep(k[0], k[1], null); }
+            if (blackWall && !(old.Has(Desk + "|WallPaper") && Bare())) { var each = NowOrBefore(); ForgetPictures(InUse()); KeepPictures(each); foreach (var k in new[] { new[] { Desk, "WallPaper" }, new[] { Cols, "Background" }, new[] { Walls, "BackgroundType" } }) Keep(k[0], k[1], null); }
             if (hideBar && !(old.Has("taskbar") && (GetBar() & 1) == 1)) old.Set("taskbar", GetBar().ToString());
             old.Save();     // saved before anything is changed
 
@@ -75,7 +76,7 @@ namespace OLEDRest
         /// Brings the old values back. What the person has changed since then is left as it is. A step that fails is kept, so that Undo can be pressed again.
         public void Undo()
         {
-            var bad = new List<string>();
+            var bad = new List<string>(); Chosen = false;
             if (Try(bad, UndoScreenOff)) Forget("screenoff", "screenoff.plan", "screenoff.set");
             if (Try(bad, delegate { int s; if (int.TryParse(old.Get("taskbar", ""), out s) && (GetBar() & 1) == 1) SetBar(s); })) Forget("taskbar");
             foreach (var n in new[] { "AppsUseLightTheme", "SystemUsesLightTheme" }) { string k = Themes + "|" + n; if (Try(bad, delegate { if (Ours(Themes, n, 0)) Restore(k); })) Forget(k); }
@@ -85,10 +86,18 @@ namespace OLEDRest
         }
         void UndoPicture()
         {
-            if (!Bare()) { ForgetPictures(InUse()); return; }
+            // Our black is replaced wherever it still is. A picture the person has chosen since stays, also when it is only on one of the screens.
+            var now = Pictures(); bool all = now.All(p => Empty(p.Value)), none = all ? !string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) : !now.Any(p => Empty(p.Value));
+            Chosen = none || !all || Changing().Length > 0; var used = new List<string>();
+            if (Chosen)
+            {
+                if (!none && Changing().Length == 0) foreach (var s in now.Where(p => Empty(p.Value))) { string back = Found(Before(s.Key)); if (back.Length > 0) { used.Add(back); PutPicture(s.Key, back); } }
+                used.AddRange(InUse()); ForgetPictures(used); return;
+            }
+            string tone = Now(Cols, "Background") as string ?? "0 0 0"; if (tone != "0 0 0") old.Set(Cols + "|Background", "s:" + tone);       // another colour chosen since: it stays behind the picture
             foreach (var k in new[] { Cols + "|Background", Walls + "|BackgroundType", Desk + "|WallPaper" }) Restore(k);
-            string p = old.Get(Desk + "|WallPaper", ""); bool had = p.StartsWith("s:"); p = had ? p.Substring(2) : ""; var used = new List<string>();
-            if (live || had) { used.Add(Found(p)); Show(Found(p), ParseColour(old.Get(Cols + "|Background", ""))); }
+            string was = old.Get(Desk + "|WallPaper", ""); bool had = was.StartsWith("s:"); was = had ? was.Substring(2) : "";
+            if (live || had) { used.Add(Found(was)); Show(Found(was), ParseColour(old.Get(Cols + "|Background", ""))); }
             for (int i = 0; old.Has("screen" + i); i++) { string v = old.Get("screen" + i, ""); int b = v.IndexOf('|'); used.Add(Found(v.Substring(b + 1))); PutPicture(v.Substring(0, b), Found(v.Substring(b + 1))); }
             ForgetPictures(used);
         }
@@ -98,16 +107,28 @@ namespace OLEDRest
         void Forget(params string[] keys) { foreach (var k in keys) old.Remove(k); }
         /// Is this still the value that Apply has set?
         bool Ours(string key, string name, int set) { object v = Now(key, name); return v is int && (int)v == set; }
-        bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? "0 0 0") == "0 0 0" && Pictures().All(p => p.Value.Length == 0 || Known(p.Value)) && Changing().Length == 0; }
+        bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? "0 0 0") == "0 0 0" && Pictures().All(p => Empty(p.Value)) && Changing().Length == 0; }
+        bool Empty(string picture) { return picture.Length == 0 || Known(picture); }
+        /// The picture this screen had before Apply.
+        string Before(string screen)
+        {
+            for (int i = 0; old.Has("screen" + i); i++) { string v = old.Get("screen" + i, ""); if (v.StartsWith(screen + "|")) return v.Substring(screen.Length + 1); }
+            string all = old.Get(Desk + "|WallPaper", ""); return all.StartsWith("s:") ? all.Substring(2) : "";
+        }
+        /// What to save when Apply comes a second time. A new picture on one screen only: the others are black because of us, so theirs is the one from before.
+        List<KeyValuePair<string, string>> NowOrBefore()
+        {
+            var now = Pictures(); if (!old.Has(Desk + "|WallPaper") || now.All(p => Empty(p.Value))) return now;
+            return now.Select(p => Empty(p.Value) ? new KeyValuePair<string, string>(p.Key, Before(p.Key)) : p).ToList();
+        }
         /// One of the saved pictures. Windows can go on naming the old one for a while after it was taken away.
         bool Known(string picture) { for (int i = 0; old.Has("picture" + i); i++) { string p = old.Get("picture" + i, ""); if (picture.Equals(p, StringComparison.OrdinalIgnoreCase) || picture.Equals(CopyName(i, p), StringComparison.OrdinalIgnoreCase)) return true; } return false; }
 
         // ----- the pictures themselves. People move and delete files, so a copy is kept for Undo. -----
         string CopyName(int i, string picture) { string x = System.IO.Path.GetExtension(picture); return System.IO.Path.Combine(folder, "OLEDRest.background" + i + (x.Length > 0 && x.Length < 6 ? x : ".jpg")); }
-        void KeepPictures()
+        void KeepPictures(List<KeyValuePair<string, string>> each)
         {
-            string main = Now(Desk, "WallPaper") as string ?? "";
-            var each = Pictures(); var all = new List<string> { main }; all.AddRange(each.Select(e => e.Value));
+            string main = Now(Desk, "WallPaper") as string ?? ""; var all = new List<string> { main }; all.AddRange(each.Select(e => e.Value));
             if (each.Select(e => e.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1) for (int i = 0; i < each.Count; i++) old.Set("screen" + i, each[i].Key + "|" + each[i].Value);
             all = all.Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); Directory.CreateDirectory(folder);
             for (int i = 0; i < all.Count; i++)
@@ -197,7 +218,7 @@ namespace OLEDRest
         void KeepScreenOff()
         {
             string plan = Plan().ToString(), now = GetScreenOff().ToString(), then = old.Get("screenoff.plan", plan);
-            if (old.Has("screenoff") && then == plan && old.Get("screenoff.set", now) == now) return;
+            if (old.Has("screenoff") && then == plan && old.Get("screenoff.set", now) == now) { old.Set("screenoff.plan", plan); return; }     // version 1.0.0 did not note the plan
             if (then != plan) UndoScreenOff();      // another plan is in use now: the first one gets its own time back
             old.Set("screenoff", now); old.Set("screenoff.plan", plan);
         }

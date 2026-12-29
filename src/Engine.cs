@@ -97,6 +97,7 @@ namespace OLEDRest
                         if (byHand) { byHand = false; LiftAll(now); }
                         else if (now - liftedAt > 1) { byHand = true; blackAt = now; nextScan = 0; }      // its first key may just have lifted the black: then it meant "come back"
                     }
+                    if (Watches.Any(w => w.Black != null && w.Black.Clicked)) { byHand = false; LiftAll(now); }       // a click took it away already
                     if (byHand && !Asleep)
                     {
                         if (Touched(now, idle)) { byHand = false; LiftAll(now); }

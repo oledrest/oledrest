@@ -12,6 +12,27 @@ static class StartTest
         {
             var p = k.Split(' '); var l = LoadKeyboardLayout(p[0], 0x80); bool needs = Native.TypesWithAltGr((uint)Keys.B, l); Check(p[1] + " keyboard (" + l.ToString("x") + "): Ctrl+Alt+B " + (needs ? "types a sign, so the shortcut stays off" : "is free"), l != IntPtr.Zero && needs == (p[2] == "yes")); UnloadKeyboardLayout(l);
         }
+        // The same while the app runs
+        string dir = Path.Combine(Path.GetTempPath(), "pk-keys-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); var f = new MainForm(dir, true); var look = typeof(MainForm).GetMethod("Shortcut", BindingFlags.NonPublic | BindingFlags.Instance);
+        Func<bool> on = delegate { look.Invoke(f, null); return (bool)Of(f, "key"); }; bool first = on(); var hu = LoadKeyboardLayout("0000040e", 0x80); bool with = on(); UnloadKeyboardLayout(hu); bool after = on();
+        Check("a Hungarian keyboard is added and removed while the app runs: shortcut on, off, on", first && !with && after); f.Close(); try { Directory.Delete(dir, true); } catch (Exception) { }
+        Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
+    }
+    /// StartTest settings: Apply and Undo with the real settings of Windows. Only for GitHub's machine, which is thrown away afterwards.
+    static int Settings()
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null) { Console.WriteLine("Only for GitHub's test machine."); return 1; }
+        string dir = Path.Combine(Path.GetTempPath(), "pk-set-" + Guid.NewGuid().ToString("N")), one = Path.Combine(dir, "one.png"), two = Path.Combine(dir, "two.png"); Directory.CreateDirectory(dir);
+        foreach (var p in new[] { one, two }) using (var m = new Bitmap(640, 360)) using (var g = Graphics.FromImage(m)) { g.Clear(p == one ? Color.SteelBlue : Color.Peru); m.Save(p); }
+        var s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); var bar = typeof(PcSettings).GetMethod("GetBar", BindingFlags.NonPublic | BindingFlags.Instance);
+        Func<string> tone = delegate { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors")) return (string)k.GetValue("Background"); };
+        Func<string> all = delegate { Wait(1.5); return Path.GetFileName(Backdrop.Picture()) + ", " + s.GetScreenOff() + " s, " + (PcSettings.IsDark() ? "dark" : "light") + ", taskbar " + ((int)bar.Invoke(s, null) & 1); };
+        Backdrop.Everywhere(one, 0x503020); string before = all(); Console.WriteLine("      before: " + before);
+        s.Apply(true, 3, true, true, true); string set = all(); Check("Apply: " + set, set == ", 180 s, dark, taskbar 1");
+        s.Undo(); string back = all(); Check("Undo: " + back, back == before && !s.CanUndo && !s.Chosen);
+        s.Apply(true, 3, true, true, true); Wait(1); s.Apply(true, 4, true, true, true); Wait(1); s.Undo(); back = all(); Check("Apply twice, then Undo: " + back, back == before && !s.CanUndo);
+        s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere("", 0x5a5a5a); Wait(1); s.Undo(); back = all(); Check("grey chosen after Apply, then Undo: " + back + ", colour " + tone(), back == before && !s.CanUndo);
+        s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere(two, 0); Wait(1); s.Undo(); back = all(); Check("a new picture chosen after Apply, then Undo: " + back, back == before.Replace("one.png", "two.png") && s.Chosen && !s.CanUndo);
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
     }
     static int bad; static void Check(string w, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + w); if (!ok) bad++; }
@@ -20,11 +41,14 @@ static class StartTest
     [STAThread] static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "keyboards") return Keyboards();
+        if (a.Length > 0 && a[0] == "settings") return Settings();
         string dir = Path.Combine(Path.GetTempPath(), "pk-start-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
         try
         {
             var f = new MainForm(dir, true); var h = f.Handle; var e = (Engine)Of(f, "engine"); var tray = (NotifyIcon)Of(f, "tray"); var th = (Thread)Of(e, "thread"); bool closed = false; f.FormClosed += delegate { closed = true; }; Wait(2);
             Check("the app runs: " + e.Watches.Count + " screen(s)", th.IsAlive && tray.Visible && e.Watches.Count == Screen.AllScreens.Length);
+            e.BlackNow(60); Wait(2.6); var dark = e.Watches.Select(w => w.Black).ToList(); bool was = dark.Count > 0 && dark.All(d => d != null && d.Visible); if (was) SendMessage(dark[0].Handle, 0x201, new IntPtr(1), IntPtr.Zero); Wait(0.6);
+            Check("a click on the black screen: gone on every screen, and the app knows it", was && !e.IsBlack);
             Check("Windows asks to shut down: the app agrees", SendMessage(h, 0x11, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero); SendMessage(h, 0x16, IntPtr.Zero, IntPtr.Zero); Wait(1);
             Check("the person cancels the shutdown: the app is still at work", !closed && th.IsAlive && tray.Visible && !f.IsDisposed);
             SendMessage(h, 0x11, IntPtr.Zero, IntPtr.Zero); SendMessage(h, 0x16, new IntPtr(1), IntPtr.Zero); Wait(1); Check("a real shutdown: everything is closed", closed && !th.IsAlive && f.IsDisposed);

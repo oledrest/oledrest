@@ -74,7 +74,7 @@ namespace OLEDRest
     /// Covers the screen with real black. Any movement or key removes it.
     sealed class BlackScreen : GhostForm
     {
-        static Cursor none; readonly DateTime since = DateTime.UtcNow;
+        static Cursor none; readonly DateTime since = DateTime.UtcNow; public volatile bool Clicked;
         public BlackScreen(Rectangle b) : base(0)
         {
             Bounds = b;
@@ -82,7 +82,7 @@ namespace OLEDRest
             Cursor = none;
         }
         /// Normally the engine takes the black away. Should it ever hang, a click still does. Not in the first moment: that can be the second half of a double click on "Go black now".
-        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if ((DateTime.UtcNow - since).TotalSeconds > 2) Hide(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if ((DateTime.UtcNow - since).TotalSeconds > 2) { Clicked = true; Hide(); } }
     }
 
     /// Keeps the patches on screen in step with what the detector finds. Lives on the window thread.

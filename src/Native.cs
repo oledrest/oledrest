@@ -30,6 +30,7 @@ namespace OLEDRest
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
 
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint key);
+        [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("user32.dll")] static extern int GetKeyboardLayoutList(int n, IntPtr[] l);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ToUnicodeEx(uint key, uint scan, byte[] state, System.Text.StringBuilder s, int n, uint flags, IntPtr layout);
         /// Ctrl+Alt is the same as AltGr. In Hungarian, Czech and some others AltGr+B types a sign, and a shortcut would take it away in every app.

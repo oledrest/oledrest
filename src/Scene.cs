@@ -17,8 +17,11 @@ namespace OLEDRest
             "escapefromtarkov,pubg,tslgame,rustclient,faceitclient,destiny2,genshinimpact,dota2,marvel-win64-shipping,deadlock,bf6,fc26,eafc26,robloxplayerbeta,wow,wowclassic,wowt,diablo iv,starrail,zenlesszonezero,yuanshen").Split(','));
         static readonly string[] Files = { "easyanticheat", "battleye", "beservice", "start_protected_game", "eaanticheat", "anticheatexpert", "gameguard", "nprotect", "xigncode", "punkbuster", "equ8", "faceit", "randgrid.sys", "mhyprot", "hoyokprotect" };
         // Folders that hold many different games or apps. Looking there would mix them up: BattlEye, for example, leaves a folder in "Local", where Discord and many others live.
-        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "windows", "users", "ubisoft game launcher",
-            "programdata", "appdata", "local", "locallow", "roaming", "programs", "packages", "windowsapps", "modifiablewindowsapps", "temp", "downloads", "desktop", "documents", "onedrive" };
+        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "windows", "users", "ubisoft game launcher", "windowsapps", "modifiablewindowsapps" };
+        // The same in the folder of a person. Only there: a game can have a folder called "appdata" or "temp" of its own.
+        static readonly HashSet<string> Personal = new HashSet<string> { "", "appdata", @"appdata\local", @"appdata\locallow", @"appdata\roaming", @"appdata\local\programs", @"appdata\local\packages", @"appdata\local\temp", "downloads", "desktop", "documents", "onedrive", @"onedrive\desktop", @"onedrive\documents" };
+        static readonly HashSet<string> Moved = new HashSet<string>(new[] { Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData,
+            Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments }.Select(f => Environment.GetFolderPath(f).TrimEnd('\\').ToLowerInvariant()));
         static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
 
         public static bool Is(string path)
@@ -28,12 +31,18 @@ namespace OLEDRest
             r = Names.Contains(Path.GetFileNameWithoutExtension(path).ToLowerInvariant()) || Beside(path);
             lock (known) known[path] = r; return r;
         }
+        /// Does this folder hold many apps that have nothing to do with each other?
+        static bool Mixed(DirectoryInfo d)
+        {
+            string p = d.FullName.TrimEnd('\\').ToLowerInvariant(); if (Shared.Contains(d.Name.ToLowerInvariant()) || Moved.Contains(p)) return true;
+            var s = p.Split('\\'); int u = Array.LastIndexOf(s, "users"); return u >= 0 && u + 1 < s.Length && Personal.Contains(string.Join("\\", s.Skip(u + 2)));
+        }
         static bool Beside(string path)
         {
             try
             {
                 var d = new DirectoryInfo(Path.GetDirectoryName(path));
-                for (int up = 0; up < 5 && d != null && d.Parent != null && !Shared.Contains(d.Name.ToLowerInvariant()) && !d.Parent.Name.Equals("Users", StringComparison.OrdinalIgnoreCase); up++, d = d.Parent)
+                for (int up = 0; up < 5 && d != null && d.Parent != null && !Mixed(d); up++, d = d.Parent)
                     foreach (var e in d.EnumerateFileSystemInfos()) { string n = e.Name.ToLowerInvariant(); if (Files.Any(f => n.StartsWith(f))) return true; }
             }
             catch (Exception) { }
@@ -60,6 +69,12 @@ namespace OLEDRest
         }
 
         const int GX = 16, GY = 9;
+        /// Can the middle or a corner be seen? Two windows side by side can hide something together that none of them hides alone.
+        public static bool Peeks(Rectangle r, List<Rectangle> above)
+        {
+            var at = new[] { new Point(r.X + r.Width / 2, r.Y + r.Height / 2), new Point(r.X + 4, r.Y + 4), new Point(r.Right - 5, r.Y + 4), new Point(r.X + 4, r.Bottom - 5), new Point(r.Right - 5, r.Bottom - 5) };
+            return at.Any(p => !above.Any(a => a.Contains(p)));
+        }
         /// Looks at the windows from front to back and notes who owns which part of each screen.
         public static Scene Scan(Rectangle[] screens, HashSet<string> leave, Func<string, bool> antiCheat)
         {
@@ -78,7 +93,7 @@ namespace OLEDRest
                         if (r.Contains(b.X + (i % GX * 2 + 1) * b.Width / (GX * 2), b.Y + (i / GX * 2 + 1) * b.Height / (GY * 2))) { taken[s][i] = true; got++; left--; }
                     }
                     // A mini player or a thin bar can lie between the points. It counts for the list when no other window hides it.
-                    bool tiny = got == 0 && leave.Count > 0 && r.Width >= 40 && r.Height >= 20 && (r.Width < b.Width / GX || r.Height < b.Height / GY) && !above.Any(a => a.Contains(r));
+                    bool tiny = got == 0 && leave.Count > 0 && r.Width >= 40 && r.Height >= 20 && (r.Width < b.Width / GX || r.Height < b.Height / GY) && Peeks(r, above);
                     if ((got == 0 && !tiny) || shell) continue;
                     if (path == null) { path = Win.PathOf(h); exe = ExeOf(path); }
                     var v = sc.Screens[s];
