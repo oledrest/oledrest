@@ -37,7 +37,7 @@ In a test with a full-screen 4K picture at 120 Hz, none of 9,685 frames were lat
 Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window and play them in full screen: then that screen is not read either. Whether a tool like this is allowed is up to each game.
 
 **Does it look at my screen?**
-Yes, but only inside your PC. It saves no pictures and has no internet code at all. [PRIVACY.md](PRIVACY.md) lists everything it looks at.
+Yes, but only inside your PC. It saves no pictures of your screen and has no internet code at all. [PRIVACY.md](PRIVACY.md) lists everything it looks at.
 
 **Why is something not dimmed?**
 It may not have been still for long enough, or it lies on a light or mid-grey background. OLEDRest leaves those alone, because dark spots on a light page would be worse than useless.
