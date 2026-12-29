@@ -51,7 +51,7 @@ sealed class BoardB : TestBoard
         using (var d = new SolidBrush(Dark)) foreach (int i in new[] { 0, 1, 4 }) gr.FillRectangle(d, at[i]);
         Copy(editor, textArea, go ? (int)(since * 60) : 0); if ((int)(now * 2) % 2 == 0) gr.FillRectangle(Brushes.White, textArea.X + 300, textArea.Y + 60, 3, 32); if (now > nextCount) { nextCount = now + 1; count = rnd.Next(1000, 9999).ToString(); } gr.DrawString(count, big, Brushes.White, counter.X, counter.Y - 6);
         for (int i = 0; i < 6; i++) using (var q = new SolidBrush(hues[i])) { gr.FillEllipse(q, icons.X + 30 + i * 118, icons.Y + 38, 72, 72); gr.FillRectangle(Brushes.White, icons.X + 54 + i * 118, icons.Y + 66, 24, 14); }
-        Copy(grey, bar, 0); Copy(go ? light : soon, at[2], 0); Copy(chat, at[3], 42 * (int)(now / 20)); gr.DrawImageUnscaled(cover, art.X, art.Y); gr.DrawString(go ? "Another song" : "Quiet evening", big, Brushes.White, song.X, song.Y); gr.DrawString(go ? "Someone else entirely" : "The still ones", mid, Brushes.LightGray, song.X + (go ? 60 : 0), song.Y + 70); for (int i = 0; i < 14; i++) { int tall = rnd.Next(8, 100); gr.FillRectangle(Brushes.White, run.X + i * 46, run.Bottom - tall, 26, tall); }
+        Copy(grey, bar, 0); Copy(go ? light : soon, at[2], 0); Copy(chat, at[3], 42 * (int)(now / 20)); gr.DrawImageUnscaled(cover, art.X, art.Y); gr.DrawString(go ? "Another song" : "Quiet evening", big, Brushes.White, song.X, song.Y); gr.DrawString(go ? "Someone else entirely" : "The still ones", mid, Brushes.LightGray, song.X + (go ? 60 : 0), song.Y + 70); for (int i = 0; i < 14; i++) gr.FillRectangle(Brushes.White, run.X + i * 46, run.Y + rnd.Next(0, 65), 26, 35);
         gr.DrawImageUnscaled(film, at[5].X, at[5].Y); if (!go) { gr.DrawString("Stay here until someone comes back.", mid, Brushes.White, subs.X, subs.Y); gr.DrawString("Nobody is going to touch it.", mid, Brushes.White, subs.X + 40, subs.Y + 48); }
     }
 }
@@ -102,7 +102,8 @@ static class Boards
             if (now >= nextScan) { nextScan = now + 4; RealCheck.Raise(); var sc = Scene.Scan(new[] { scr.Bounds }, none, AntiCheat.Is); if (sc.AntiCheatApp.Length > 0) { stopped = "a game with anti-cheat was opened"; break; } full = sc.AnyFull ? full + 1 : 0; if (full >= 2) { stopped = "a full-screen app was opened"; break; } }
             if (now >= nextList)
             {
-                nextList = now + 1; var ps = RealCheck.Patches(); top = Math.Max(top, ps.Count); var mine = ps.Where(p => { var o = Rectangle.Intersect(form.Bounds, p); return o.Width * o.Height * 2 > p.Width * p.Height; }).ToList();     // not the one of the taskbar, which only touches the window if (closed) { left = mine.Where(before.Contains).ToList(); clear = left.Count > 0 ? -1 : clear < 0 ? now - CloseAt : clear; continue; }
+                // Only patches that lie mostly on the window. The one of the taskbar just touches it.
+                nextList = now + 1; var ps = RealCheck.Patches(); top = Math.Max(top, ps.Count); var mine = ps.Where(p => { var o = Rectangle.Intersect(form.Bounds, p); return o.Width * o.Height * 2 > p.Width * p.Height; }).ToList(); if (closed) { left = mine.Where(before.Contains).ToList(); clear = left.Count > 0 ? -1 : clear < 0 ? now - CloseAt : clear; continue; }
                 if (!shown && now > Move - 5) { shown = true; shot("board-" + args[1] + ".png"); }
                 before = mine; var near = mine.Select(z => { z.Offset(-form.Left, -form.Top); return new Rectangle((int)(z.X * f), (int)(z.Y * f), (int)(z.Width * f), (int)(z.Height * f)); }).ToList(); Look(b, now, q => near.Any(z => Rectangle.Inflate(z, -20, -20).Contains(q)), q => near.Any(z => Rectangle.Inflate(z, -40, -40).Contains(q)));
             }

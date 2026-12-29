@@ -48,10 +48,11 @@ No. Press Windows+L when you leave.
 
 ## Good to know
 
-- OLEDRest is a new app. [Tell us how it runs on your PC](../../issues).
+- OLEDRest is a new app. [Tell us how it runs on your PC](../../issues/new/choose).
 - Do not use it on a screen that must always be visible, such as one for security cameras or medical equipment.
 - On a laptop, the screen-off time is changed only for when it is plugged in.
 - A slideshow or Windows Spotlight background is left alone, because an app cannot put it back.
+- To update: quit from the icon next to the clock, put the new files over the old ones and open it again. Your settings stay.
 - To remove it: press Undo, turn off "Start with Windows", quit from the icon next to the clock, then delete the app and the folder `%LOCALAPPDATA%\OLEDRest`.
 
 ## What is in the source code

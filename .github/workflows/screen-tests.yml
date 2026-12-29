@@ -38,3 +38,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'board-${{ matrix.board }}', path: out/*.png }
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./tests/StoreTest.ps1

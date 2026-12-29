@@ -1,0 +1,25 @@
+name: How it runs on my PC
+description: Tell us about your screen and graphics card, also when everything is fine. OLEDRest is new, so every report helps
+body:
+  - type: input
+    id: screen
+    attributes: { label: Screen, placeholder: "model, size, Hz, zoom in Windows, HDR on or off" }
+    validations: { required: true }
+  - type: input
+    id: pc
+    attributes: { label: PC, placeholder: "Windows version, graphics card, number of screens" }
+    validations: { required: true }
+  - type: checkboxes
+    id: seen
+    attributes:
+      label: What you have seen working
+      options:
+        - label: Logos, bars or still text get darker after a few minutes
+        - label: They are bright again when I point at them
+        - label: The screen goes black when I am away, and comes back at once
+        - label: A game or film runs as before
+  - type: textarea
+    id: odd
+    attributes:
+      label: Anything odd?
+      description: A photo made with a phone helps. Screenshots do not show the dark patches. Please hide anything private.

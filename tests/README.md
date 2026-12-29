@@ -28,4 +28,8 @@
 
 **`EngineTest` and `GameImpact` fill the whole screen with moving, changing colours** to measure late frames. Do not run them if flashing pictures can harm you or someone nearby.
 
+`StoreTest.ps1` installs, checks and removes the Store version, and runs Microsoft's certification kit. Only for a test machine.
+
+All of these run on GitHub's machine with the workflow `screen-tests`, except the two that measure late frames.
+
 Do not run tests that read the screen while a game with anti-cheat is open.

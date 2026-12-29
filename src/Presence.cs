@@ -59,8 +59,8 @@ namespace OLEDRest
     {
         [StructLayout(LayoutKind.Sequential)] struct DEV { public ushort Page, Usage; public uint Flags; public IntPtr Wnd; }
         [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(DEV[] d, int n, int size);
-        [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, uint cmd, byte[] data, ref int size, int header);
-        [DllImport("user32.dll")] static extern int GetRawInputDeviceInfo(IntPtr h, uint cmd, byte[] data, ref int size);
+        [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, uint what, byte[] data, ref int size, int header);
+        [DllImport("user32.dll")] static extern int GetRawInputDeviceInfo(IntPtr h, uint what, byte[] data, ref int size);
 
         readonly Dictionary<IntPtr, int> kind = new Dictionary<IntPtr, int>(); readonly Dictionary<IntPtr, byte[]> last = new Dictionary<IntPtr, byte[]>();
         byte[] buf = new byte[256]; int touched = Environment.TickCount - 1000000000; public bool Listening { get; private set; }
