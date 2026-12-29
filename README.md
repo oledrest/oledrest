@@ -2,7 +2,9 @@
 
 **OLEDRest by Plainly Useful is a free, open-source Windows app that slows burn-in on OLED TVs and monitors used with a PC.** It dims only what stands still and goes black when you are away. Website: [oledrest.com](https://oledrest.com)
 
-![The OLEDRest window](docs/window.png)
+![A drawn desktop: icons, a channel logo and the taskbar stand still and get darker, the moving video does not. The mouse makes the taskbar bright again. Later the screen goes black.](docs/demo.webp)
+
+*A drawing, sped up.*
 
 ## What it does
 
@@ -13,7 +15,7 @@ Choose your settings once. After that, OLEDRest decides by itself when to dim, w
 - **Sets up Windows for an OLED** in one click: screen-off time, dark mode, black background, hidden taskbar. Undo brings your old settings back.
 - **Checks the screen fit:** best size and speed, and whether the edges are cut off.
 
-![The same still picture without and with OLEDRest](docs/before-after.png)
+![The OLEDRest window](docs/window.png)
 
 ## Get it
 
