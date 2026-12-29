@@ -13,8 +13,8 @@ jobs:
       - name: one after the other, because each needs the screen for itself
         run: |
           $bad = 0; New-Item -ItemType Directory -Force out | Out-Null
-          foreach ($t in 'LogicTests', 'SleepTest', "KeyTest $PWD\out\key", "LevelTest $PWD\out\level $PWD\out\level.png", "WindowShot $PWD\out\window $PWD\out\window.png", 'FitTest', 'StartTest') {
-            $name, $rest = $t -split ' '; "== $name"; if ($name -ne 'FitTest' -and $rest) { New-Item -ItemType Directory -Force $rest[0] | Out-Null }
+          foreach ($t in 'LogicTests', 'SleepTest', "KeyTest $PWD\out\key", "LevelTest $PWD\out\level $PWD\out\level.png", "WindowShot $PWD\out\window $PWD\out\window.png", "FitTest $PWD\out", 'StartTest') {
+            $name, $rest = $t -split ' '; "== $name"; if ($rest) { New-Item -ItemType Directory -Force $rest[0] | Out-Null }
             & "release\tests\$name.exe" @rest; if ($LASTEXITCODE -ne 0) { "exit $LASTEXITCODE"; $bad++ }
           }
           exit $bad

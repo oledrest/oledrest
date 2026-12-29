@@ -6,7 +6,7 @@
 
 | Program | What it checks |
 |---|---|
-| `LogicTests` | detection, limits, settings and Undo (with pretend settings), screen modes. One check needs a real screen, not Remote Desktop |
+| `LogicTests` | detection, limits, settings and Undo (with pretend settings), screen modes (only with a real screen, not with Remote Desktop) |
 | `ChangeTest` | windows that open, scroll and change |
 | `Boards sim a\|b none\|dark\|light\|other` | two made-up desktops, 6 minutes played in seconds |
 | `PageTest <brightness 0-255>\|dark` | reading and scrolling pages |
@@ -24,7 +24,7 @@
 | `StartTest` | three small dark windows for a moment. The app starts, survives a cancelled shutdown and closes at a real one |
 | `StartTest keyboards` | nothing, but loads other keyboards for a moment. Meant for a test machine |
 | `WindowShot <empty folder> <picture.png>` | the app window for 3 seconds |
-| `FitTest`, `KeyTest` | the screen fit window, the shortcut |
+| `FitTest <empty folder>`, `KeyTest <empty folder>` | the screen fit window, the shortcut |
 
 **`EngineTest` and `GameImpact` fill the whole screen with moving, changing colours** to measure late frames. Do not run them if flashing pictures can harm you or someone nearby.
 

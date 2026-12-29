@@ -89,7 +89,7 @@ static class Pictures
         }
 
         File.WriteAllText(Path.Combine(a[0], "OLEDRest.settings.ini"), "onMinutes=47\r\nlastSeen=" + DateTime.UtcNow.ToString("o") + "\r\n");
-        var f2 = new MainForm(a[0], false) { StartPosition = FormStartPosition.Manual, Location = new Point(-9000, 0), ShowInTaskbar = false }; f2.Show(); f2.Location = new Point(-9000, 0); Pump(2500);
+        var f2 = new MainForm(a[0], false) { StartPosition = FormStartPosition.Manual, Location = new Point(-9000, 0), ShowInTaskbar = false }; f2.Show(); f2.Location = new Point(-9000, 0); Pump(2500); typeof(MainForm).GetMethod("ShowBoot", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f2, new object[] { false });     // off, as on a new PC
         Console.WriteLine("window says: " + Get<Label>(f2, "status").Text + " / " + Get<Label>(f2, "detail").Text);
         using (var win = Inside(f2))
         {
