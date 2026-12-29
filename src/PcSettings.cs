@@ -98,7 +98,9 @@ namespace OLEDRest
         void Forget(params string[] keys) { foreach (var k in keys) old.Remove(k); }
         /// Is this still the value that Apply has set?
         bool Ours(string key, string name, int set) { object v = Now(key, name); return v is int && (int)v == set; }
-        bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? "0 0 0") == "0 0 0" && Pictures().All(p => p.Value.Length == 0) && Changing().Length == 0; }
+        bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? "0 0 0") == "0 0 0" && Pictures().All(p => p.Value.Length == 0 || Known(p.Value)) && Changing().Length == 0; }
+        /// One of the saved pictures. Windows can go on naming the old one for a while after it was taken away.
+        bool Known(string picture) { for (int i = 0; old.Has("picture" + i); i++) { string p = old.Get("picture" + i, ""); if (picture.Equals(p, StringComparison.OrdinalIgnoreCase) || picture.Equals(CopyName(i, p), StringComparison.OrdinalIgnoreCase)) return true; } return false; }
 
         // ----- the pictures themselves. People move and delete files, so a copy is kept for Undo. -----
         string CopyName(int i, string picture) { string x = System.IO.Path.GetExtension(picture); return System.IO.Path.Combine(folder, "OLEDRest.background" + i + (x.Length > 0 && x.Length < 6 ? x : ".jpg")); }
@@ -171,7 +173,7 @@ namespace OLEDRest
         static void ShowWallpaper(string path, int colour) { if (Store.On) { Backdrop.Everywhere(path, colour); return; } SetSysColors(1, new[] { 1 }, new[] { colour }); SystemParametersInfo(20, 0, path, 3); }
         static void Announce() { UIntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1A, UIntPtr.Zero, "ImmersiveColorSet", 2, 400, out r); }
 
-        int testBar; public Guid TestPlan = Guid.NewGuid(); public readonly Dictionary<Guid, uint> TestOff = new Dictionary<Guid, uint>(); public bool TestRefuse;
+        int testBar; public Guid TestPlan = Guid.NewGuid(); public readonly Dictionary<Guid, uint> TestOff = new Dictionary<Guid, uint>(); public bool TestRefuse = false;
         int GetBar() { if (!live) return testBar; var b = new BAR(); b.Size = Marshal.SizeOf(typeof(BAR)); return SHAppBarMessage(4, ref b).ToInt32(); }
         void SetBar(int s)
         {
