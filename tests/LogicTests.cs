@@ -12,6 +12,40 @@ static class LogicTests
     const int W = 480, H = 270; static int bad = 0; static Random rnd = new Random(7);
     static void Check(string what, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + what); if (!ok) bad++; }
 
+    /// A pretend Windows with up to three screens and a person who does things in a random order. After every Undo each screen must show what the person chose for it last. Pictures are compared by content, because the file may have been moved.
+    static string AnyOrder(int seed, string dir, string root, ref int undone)
+    {
+        const string desk = @"Control Panel\Desktop", cols = @"Control Panel\Colors"; if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir); var r = new Random(seed); int made = 0; string file = Path.Combine(dir, "home", "OLEDRest.undo.ini"), said = "";
+        Func<string, string, string> get = delegate(string k, string n) { using (var q = Registry.CurrentUser.OpenSubKey(root + k)) return q.GetValue(n) as string ?? ""; }; Action<string, string, string> set = delegate(string k, string n, string v) { using (var q = Registry.CurrentUser.CreateSubKey(root + k)) q.SetValue(n, v); };
+        string[] ids = new[] { @"\\?\A=1", "B", "C" }.Take(1 + r.Next(3)).ToArray(); var path = new Dictionary<string, string>(); var seen = new Dictionary<string, string>(); var want = new Dictionary<string, string>(); var on = new HashSet<string>(ids); var judged = new HashSet<string>(); var movable = new HashSet<string>(); string tone = "10 20 30"; bool applied = false; var kept = new Dictionary<string, string>();
+        Action<string, string> show = delegate(string id, string p) { path[id] = p; seen[id] = p.Length == 0 ? "" : File.Exists(p) ? File.ReadAllText(p) : "missing " + p; };
+        Func<string> picture = delegate { string p = Path.Combine(dir, "p" + ++made + (r.Next(2) == 0 ? ".png" : ".jpg")); File.WriteAllText(p, "content " + made); return p; };
+        Action<string, string> choose = delegate(string id, string p) { show(id, p); want[id] = seen[id]; judged.Add(id); if (r.Next(2) == 0) set(desk, "WallPaper", p); };
+        Func<PcSettings> start = delegate { return new PcSettings(file, root, false) { WindowsCopy = "", Pictures = delegate { return ids.Where(on.Contains).Select(i => new KeyValuePair<string, string>(i, path[i])).ToList(); }, PutPicture = show, Show = delegate(string p, int c) { set(desk, "WallPaper", p); foreach (var i in ids) show(i, p); } }; };
+        string first = picture(); set(desk, "WallPaper", first); set(cols, "Background", tone); foreach (var i in ids) { show(i, first); want[i] = seen[i]; } if (ids.Length > 1 && r.Next(2) == 0) choose(ids[1], picture()); judged.Clear(); var s = start();
+        for (int step = 0; step < 14; step++)
+        {
+            int what = r.Next(12); string id = ids[r.Next(ids.Length)];
+            if (what < 3) { said += " apply"; if (!applied) { judged.Clear(); foreach (var i in ids.Where(on.Contains)) judged.Add(i); } foreach (var i in ids) if (on.Contains(i)) { movable.Add(path[i]); kept[i] = want[i]; } else if (!kept.ContainsKey(i) || kept[i] != want[i]) judged.Remove(i); if (on.Count == 1 && want[on.First()] == "" && get(desk, "WallPaper") != "") judged.Remove(on.First());       // a plain screen may get the picture of the other one, and a picture that was never there while Apply was pressed cannot be known
+                s.Apply(false, 2, false, true, false); applied = true; }
+            else if (what < 5) { if (on.Contains(id)) { said += " picture:" + id; choose(id, picture()); } }
+            else if (what == 5) { said += " picture:all"; string p = picture(); set(desk, "WallPaper", p); foreach (var i in ids) if (on.Contains(i)) { show(i, p); want[i] = seen[i]; judged.Add(i); } else judged.Remove(i); }
+            else if (what == 6) { said += " colour"; tone = r.Next(1, 200) + " 7 7"; set(cols, "Background", tone); set(desk, "WallPaper", ""); foreach (var i in ids) if (on.Contains(i)) { if (!applied) want[i] = ""; else if (seen[i].Length > 0) judged.Remove(i); show(i, ""); } }      // what a screen gets back when its new picture was taken away by hand is a matter of taste
+            else if (what == 7) { string p = movable.FirstOrDefault(m => m.StartsWith(Path.Combine(dir, "p")) && File.Exists(m)); if (applied && p != null) { said += " move:" + Path.GetFileName(p); File.Delete(p); } }
+            else if (what == 8) { if (ids.Length > 1 && !(on.Count == 1 && on.Contains(id))) { said += (on.Contains(id) ? " unplug:" : " plug:") + id; if (!on.Remove(id)) on.Add(id); } }
+            else if (what == 9) { said += " restart"; s = start(); }
+            else if (applied)
+            {
+                said += " undo"; foreach (var i in ids) if (!on.Contains(i) && (!kept.ContainsKey(i) || kept[i] != want[i])) judged.Remove(i); s.Undo(); undone++; applied = false; movable.Clear(); kept.Clear();
+                foreach (var i in ids.Where(judged.Contains)) if (seen[i] != want[i]) return " (order " + seed + ":" + said + "; screen " + i + " shows \"" + seen[i] + "\" instead of \"" + want[i] + "\")";
+                if (get(cols, "Background") != tone) return " (order " + seed + ":" + said + "; colour " + get(cols, "Background") + " instead of " + tone + ")";
+                if (s.CanUndo) return " (order " + seed + ":" + said + "; Undo is still possible)"; foreach (var i in ids) want[i] = seen[i];
+                foreach (var i in ids) if (path[i].Length > 0 && !File.Exists(path[i])) show(i, "");
+                foreach (var i in ids) want[i] = seen[i];
+            }
+        }
+        return "";
+    }
     static string Cut(string root, string key) { return key.Substring(root.Length); }
     static byte[] pic = new byte[W * H * 4];
     static void Fill(Rectangle r, int v) { for (int y = Math.Max(0, r.Top); y < Math.Min(H, r.Bottom); y++) for (int x = Math.Max(0, r.Left); x < Math.Min(W, r.Right); x++) { int p = (y * W + x) * 4; pic[p] = pic[p + 1] = pic[p + 2] = (byte)v; } }
@@ -38,8 +72,9 @@ static class LogicTests
         live(600, true); Check("and it stays calm after that (" + news + " changes)", news == 0);
     }
 
-    static int Main()
+    static int Main(string[] ask)
     {
+        if (ask.Length == 3 && ask[0] == "orders") { string bx = Path.Combine(Path.GetTempPath(), "pk-orders-" + ask[1]), rt = @"Software\OLEDRestTest" + ask[1] + @"\"; int un = 0, bad1 = 0; for (int i = int.Parse(ask[1]); i <= int.Parse(ask[2]); i++) { string w = AnyOrder(i, bx, rt, ref un); if (w.Length > 0) { if (bad1++ < 6) Console.WriteLine(w); } } Console.WriteLine(un + " Undos, " + bad1 + " wrong"); Registry.CurrentUser.DeleteSubKeyTree(rt.TrimEnd('\\'), false); Directory.Delete(bx, true); return bad1; }      // LogicTests orders 1 5000: only the random orders, as many as wanted
         System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.Idle;      // never in the way of a game
         var d = new Detector(); Action game = delegate { Moving(all); Fill(hp, 220); Fill(logo, 200); };
         Check("nothing is dimmed in the first 2 minutes", Run(d, 120, game).Count == 0);
@@ -137,6 +172,9 @@ static class LogicTests
             Check("a game with BattlEye inside a download folder still is", AntiCheat.Is(Path.Combine(dir, @"Downloads\Online\bin\online.exe")));
             // Some launchers put a game into a folder that is called like one of Windows' own.
             foreach (var sub in new[] { "appdata", "local", "programs", "temp", "packages", "documents" }) { string g = Path.Combine(dir, @"Launcher\Library\game " + sub, sub); Directory.CreateDirectory(Path.Combine(g, "EasyAntiCheat")); Check("a game in a folder of its own called " + sub + " is recognised", AntiCheat.Is(Path.Combine(g, "play.exe"))); }
+            // Unreal Engine packs a game into a folder called "Windows". "Common Files" and a download folder on another drive hold things that do not belong together.
+            foreach (var sub in new[] { @"My Game\Windows\EasyAntiCheat", @"My Game\Windows\Project\Binaries\Win64", @"Common Files\BattlEye", @"Common Files\Helper", @"other drive\Downloads\EasyAntiCheat", @"other drive\Downloads\Tool" }) Directory.CreateDirectory(Path.Combine(dir, sub));
+            Check("a game inside a folder called Windows is recognised", AntiCheat.Is(Path.Combine(dir, @"My Game\Windows\Project\Binaries\Win64\play-win64.exe"))); Check("apps in Common Files and in a moved download folder are not games", !AntiCheat.Is(Path.Combine(dir, @"Common Files\Helper\helper.exe")) && !AntiCheat.Is(Path.Combine(dir, @"other drive\Downloads\tool.exe")) && !AntiCheat.Is(Path.Combine(dir, @"other drive\Downloads\Tool\tool.exe")));
             // A small window that two others hide together, and one of which a corner looks out.
             var pair = new List<Rectangle> { new Rectangle(0, 0, 500, 900), new Rectangle(500, 0, 500, 900) }; Check("a small window behind two others side by side is hidden, one that looks out is not", !Scene.Peeks(new Rectangle(450, 300, 100, 60), pair) && Scene.Peeks(new Rectangle(950, 300, 100, 60), pair) && Scene.Peeks(new Rectangle(1200, 300, 100, 60), pair));
         }
@@ -250,6 +288,10 @@ static class LogicTests
             s = new PcSettings(file, root, false) { WindowsCopy = "", Pictures = delegate { return two.Take(1).ToList(); } }; s.Apply(false, 2, false, true, false); s.Undo(); Check("Windows still names the old picture after Apply: Undo works all the same", (string)get(desk, "WallPaper") == photo && !s.CanUndo);
             s = new PcSettings(file, root, false) { Changing = delegate { return "slideshow"; } }; s.Apply(false, 2, true, true, false); Check("a slideshow is left alone, the rest is applied", (string)get(desk, "WallPaper") == photo && (int)get(themes, "AppsUseLightTheme") == 0 && s.LeftAlone == "slideshow"); s.Undo(); Check("and Undo does not touch it", (string)get(desk, "WallPaper") == photo);
             Console.WriteLine("      this PC: " + Backdrop.Pictures().Count + " connected screen(s), background that changes by itself: " + (Backdrop.Changing().Length == 0 ? "no" : Backdrop.Changing())); Check("Windows tells the background of every connected screen", Backdrop.Pictures().Count == System.Windows.Forms.Screen.AllScreens.Length);
+
+            // ----- any order of things a person can do -----
+            string wrong = ""; int undone = 0; for (int seed = 1; seed <= 1500 && wrong.Length == 0; seed++) wrong = AnyOrder(seed, Path.Combine(box, "order"), root, ref undone);
+            Check("1500 random orders of Apply, new picture, other colour, moved file, unplugged screen, restart, Undo: after each of " + undone + " Undos every screen has the right picture" + wrong, wrong.Length == 0 && undone > 1500);
 
             // ----- the app's own folder -----
             string zipHome = Path.Combine(box, "zip"), storeHome = Path.Combine(box, "store"); Directory.CreateDirectory(zipHome); Directory.CreateDirectory(storeHome); foreach (var n in new[] { "OLEDRest.settings.ini", "OLEDRest.undo.ini", "OLEDRest.background0.png", "other.txt" }) File.WriteAllText(Path.Combine(zipHome, n), "old");

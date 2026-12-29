@@ -17,11 +17,11 @@ namespace OLEDRest
             "escapefromtarkov,pubg,tslgame,rustclient,faceitclient,destiny2,genshinimpact,dota2,marvel-win64-shipping,deadlock,bf6,fc26,eafc26,robloxplayerbeta,wow,wowclassic,wowt,diablo iv,starrail,zenlesszonezero,yuanshen").Split(','));
         static readonly string[] Files = { "easyanticheat", "battleye", "beservice", "start_protected_game", "eaanticheat", "anticheatexpert", "gameguard", "nprotect", "xigncode", "punkbuster", "equ8", "faceit", "randgrid.sys", "mhyprot", "hoyokprotect" };
         // Folders that hold many different games or apps. Looking there would mix them up: BattlEye, for example, leaves a folder in "Local", where Discord and many others live.
-        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "windows", "users", "ubisoft game launcher", "windowsapps", "modifiablewindowsapps" };
+        static readonly HashSet<string> Shared = new HashSet<string> { "common", "program files", "program files (x86)", "epic games", "riot games", "ea games", "xboxgames", "games", "users", "ubisoft game launcher", "windowsapps", "modifiablewindowsapps", "common files", "downloads" };
         // The same in the folder of a person. Only there: a game can have a folder called "appdata" or "temp" of its own.
-        static readonly HashSet<string> Personal = new HashSet<string> { "", "appdata", @"appdata\local", @"appdata\locallow", @"appdata\roaming", @"appdata\local\programs", @"appdata\local\packages", @"appdata\local\temp", "downloads", "desktop", "documents", "onedrive", @"onedrive\desktop", @"onedrive\documents" };
+        static readonly HashSet<string> Personal = new HashSet<string> { "", "appdata", @"appdata\local", @"appdata\locallow", @"appdata\roaming", @"appdata\local\programs", @"appdata\local\packages", @"appdata\local\temp", "desktop", "documents", "onedrive", @"onedrive\desktop", @"onedrive\documents" };
         static readonly HashSet<string> Moved = new HashSet<string>(new[] { Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.CommonApplicationData,
-            Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments }.Select(f => Environment.GetFolderPath(f).TrimEnd('\\').ToLowerInvariant()));
+            Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.Windows }.Select(f => Environment.GetFolderPath(f).TrimEnd('\\').ToLowerInvariant()));
         static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
 
         public static bool Is(string path)

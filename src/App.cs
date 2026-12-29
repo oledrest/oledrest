@@ -15,7 +15,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Plainly Useful")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 The OLEDRest authors, MIT licence")]
 [assembly: AssemblyDescription("Helps to slow the wear of an OLED screen")]
-[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]      // never load a stray file that lies next to the app
 
 namespace OLEDRest
@@ -90,10 +90,10 @@ namespace OLEDRest
         }
 
         bool? typing; bool key;
-        /// Ctrl+Alt+B, unless a keyboard needs it to type a sign. Looked at again now and then, because keyboards are added and removed. Another app may already use the shortcut.
+        /// Ctrl+Alt+B, unless a keyboard needs it to type a sign. Looked at again now and then, because keyboards are added and removed, and another app may use the shortcut for a while.
         void Shortcut()
         {
-            bool t = Native.TypesWithAltGr((uint)Keys.B); if (typing == t) return; typing = t;
+            bool t = Native.TypesWithAltGr((uint)Keys.B); if (typing == t && (t || key)) return; typing = t;
             if (key) Native.UnregisterHotKey(Handle, 1); key = !t && Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.B); keyHint.Visible = key; mBlack.ShortcutKeyDisplayString = key ? "Ctrl+Alt+B" : "";
         }
 

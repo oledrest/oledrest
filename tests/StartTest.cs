@@ -5,6 +5,8 @@ static class StartTest
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadKeyboardLayout(string id, uint flags);
     [DllImport("user32.dll")] static extern bool UnloadKeyboardLayout(IntPtr l);
+    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint m, uint k);
+    [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
     /// StartTest keyboards: loads other keyboards for a moment. Meant for a test machine, so that nobody finds a new keyboard in their Windows.
     static int Keyboards()
     {
@@ -13,7 +15,9 @@ static class StartTest
             var p = k.Split(' '); var l = LoadKeyboardLayout(p[0], 0x80); bool needs = Native.TypesWithAltGr((uint)Keys.B, l); Check(p[1] + " keyboard (" + l.ToString("x") + "): Ctrl+Alt+B " + (needs ? "types a sign, so the shortcut stays off" : "is free"), l != IntPtr.Zero && needs == (p[2] == "yes")); UnloadKeyboardLayout(l);
         }
         // The same while the app runs
-        string dir = Path.Combine(Path.GetTempPath(), "pk-keys-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); var f = new MainForm(dir, true); var look = typeof(MainForm).GetMethod("Shortcut", BindingFlags.NonPublic | BindingFlags.Instance);
+        string dir = Path.Combine(Path.GetTempPath(), "pk-keys-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); var look = typeof(MainForm).GetMethod("Shortcut", BindingFlags.NonPublic | BindingFlags.Instance);
+        bool taken = RegisterHotKey(IntPtr.Zero, 7, 0x4003, 0x42); var late = new MainForm(dir, true); var h = late.Handle; bool early = (bool)Of(late, "key"); UnregisterHotKey(IntPtr.Zero, 7); look.Invoke(late, null); Check("another program lets go of Ctrl+Alt+B: the app takes it then", taken && !early && (bool)Of(late, "key")); late.Close(); late.Dispose();
+        var f = new MainForm(dir, true);
         Func<bool> on = delegate { look.Invoke(f, null); return (bool)Of(f, "key"); }; bool first = on(); var hu = LoadKeyboardLayout("0000040e", 0x80); bool with = on(); UnloadKeyboardLayout(hu); bool after = on();
         Check("a Hungarian keyboard is added and removed while the app runs: shortcut " + (first ? "on" : "off (does another program hold it?)") + ", " + (with ? "on" : "off") + ", " + (after ? "on" : "off"), first && !with && after); f.Close(); try { Directory.Delete(dir, true); } catch (Exception) { }
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
@@ -27,12 +31,13 @@ static class StartTest
         var s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); var bar = typeof(PcSettings).GetMethod("GetBar", BindingFlags.NonPublic | BindingFlags.Instance);
         Func<string> tone = delegate { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors")) return (string)k.GetValue("Background"); };
         Func<string> all = delegate { Wait(1.5); return Path.GetFileName(Backdrop.Picture()) + ", " + s.GetScreenOff() + " s, " + (PcSettings.IsDark() ? "dark" : "light") + ", taskbar " + ((int)bar.Invoke(s, null) & 1); };
-        Backdrop.Everywhere(one, 0x503020); string before = all(); Console.WriteLine("      before: " + before);
+        Backdrop.Everywhere(one, 0x503020); string before = all(), blue = tone(); Console.WriteLine("      before: " + before + ", colour " + blue);
         s.Apply(true, 3, true, true, true); string set = all(); Check("Apply: " + set, set == ", 180 s, dark, taskbar 1");
-        s.Undo(); string back = all(); Check("Undo: " + back, back == before && !s.CanUndo && !s.Chosen);
+        s.Undo(); string back = all(); Check("Undo: " + back + ", colour " + tone(), back == before && tone() == blue && !s.CanUndo && !s.Chosen);
         s.Apply(true, 3, true, true, true); Wait(1); s.Apply(true, 4, true, true, true); Wait(1); s.Undo(); back = all(); Check("Apply twice, then Undo: " + back, back == before && !s.CanUndo);
         s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere("", 0x5a5a5a); Wait(1); s.Undo(); back = all(); Check("grey chosen after Apply, then Undo: " + back + ", colour " + tone(), back == before && !s.CanUndo);
-        s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere(two, 0); Wait(1); s.Undo(); back = all(); Check("a new picture chosen after Apply, then Undo: " + back, back == before.Replace("one.png", "two.png") && s.Chosen && !s.CanUndo);
+        s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere(two, 0); Wait(1); s.Undo(); back = all(); Check("a new picture chosen after Apply, then Undo: " + back + ", colour behind it " + tone(), back == before.Replace("one.png", "two.png") && tone() != "0 0 0" && s.Chosen && !s.CanUndo);
+        Backdrop.Everywhere(one, 0x503020); Wait(1); s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere("", 0x5a5a5a); Wait(1); s.Apply(false, 4, false, true, false); Wait(1); s.Undo(); back = all(); Check("Apply, grey, Apply again, Undo: " + back + ", colour " + tone(), back == before && tone() == "90 90 90" && !s.CanUndo);
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
     }
     static int bad; static void Check(string w, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + w); if (!ok) bad++; }

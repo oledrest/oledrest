@@ -63,6 +63,7 @@ namespace OLEDRest
         public static string Colour() { try { uint c; return Open().GetBackgroundColor(out c) == 0 ? (c & 255) + " " + (c >> 8 & 255) + " " + (c >> 16 & 255) : "0 0 0"; } catch (Exception) { return "0 0 0"; } }
         /// One picture, or none, on every screen, and the colour behind it. Windows itself writes it down, so it also stays when a Store app asks.
         public static void Everywhere(string file, int colour) { try { var w = Open(); w.SetBackgroundColor((uint)colour); w.SetWallpaper(null, file); } catch (Exception) { } }
+        public static void Tint(int colour) { try { Open().SetBackgroundColor((uint)colour); } catch (Exception) { } }
         public static void Put(string id, string file) { try { Open().SetWallpaper(id, file); } catch (Exception) { } }
 
         /// "slideshow" or "Spotlight" when Windows changes the picture by itself. Those cannot be put back by an app, so they are left alone.
