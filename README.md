@@ -6,6 +6,8 @@
 
 ## What it does
 
+Choose your settings once. After that, OLEDRest decides by itself when to dim, when to go black and when to do nothing. [See what it does in every situation](https://oledrest.com/features).
+
 - **Dims what never moves.** Logos, health bars and toolbars that stay bright in one place for 3 minutes are slowly darkened. Text, menus and icons follow after 5 minutes. When they move, or when you point at them with the mouse, they are bright again. Light pages, photos and films are left alone. You choose how dark: Light, Normal or Strong.
 - **Goes black when you are away**, even if a paused game or app keeps the screen awake. Or press Ctrl+Alt+B.
 - **Sets up Windows for an OLED** in one click: screen-off time, dark mode, black background, hidden taskbar. Undo brings your old settings back.
@@ -17,7 +19,7 @@
 
 Download the zip from [Releases](../../releases), unpack it to a folder you keep, and open `OLEDRest.exe`. There is no installer, and it needs no administrator rights.
 
-Windows may show "Windows protected your PC", because the file is not signed with a paid certificate. Each release lists its SHA-256, and you can also [build it yourself](#build-it-yourself).
+Windows may show "Windows protected your PC" for a new app that it does not know yet and that has no paid certificate. Each release lists its SHA-256, and you can also [build it yourself](#build-it-yourself).
 
 It needs Windows 11, or Windows 10 version 2004 or newer, 64-bit.
 
@@ -27,34 +29,32 @@ It needs Windows 11, or Windows 10 version 2004 or newer, 64-bit.
 No app can promise that. Burn-in is uneven wear, and OLEDRest makes the brightest still parts wear more slowly. It cannot repair a screen. Keep the protection of the screen itself turned on, such as pixel shift and panel care.
 
 **Does it slow down games?**
-In a test with a full-screen 4K picture at 120 Hz, none of 9,685 frames were late, with up to 10 dark patches on screen. In a test that kept every processor core busy, one frame every 10 seconds took about 2 ms longer. These numbers come from one PC with an NVIDIA RTX 5070. Reports from other PCs are welcome.
+In a test with a full-screen 4K picture at 120 Hz, none of 9,685 frames were late, with up to 10 dark patches on screen. In a test that kept every processor core busy, one frame every 10 seconds took about 2 ms longer. Measured on an NVIDIA RTX 5070.
 
 **Can I use it with online games?**
 Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window. Whether a tool like this is allowed is up to each game.
 
 **Does it look at my screen?**
-Yes, but only inside your PC. It looks at a small copy of the picture (about 480 × 270 dots) every 4 seconds, or every 10 seconds in full screen. It saves no pictures and has no internet code at all. See [PRIVACY.md](PRIVACY.md).
+Yes, but only inside your PC. It saves no pictures and has no internet code at all. [PRIVACY.md](PRIVACY.md) lists everything it looks at.
 
 **Why is something not dimmed?**
 It may not have been still for long enough, or it lies on a light or mid-grey background. OLEDRest leaves those alone, because dark spots on a light page would be worse than useless.
 
-**Is this the same as the other OledRest on GitHub?**
-No. [OledRest by Reset0047](https://github.com/Reset0047/OledRest) is a different free app by another developer, with extra settings for ASUS monitors. OLEDRest by Plainly Useful lives only here and at [oledrest.com](https://oledrest.com).
+**Where do I get the real OLEDRest?**
+Here at github.com/oledrest/oledrest and at [oledrest.com](https://oledrest.com). We have no other GitHub page and no other website.
 
 **Is the black screen locked?**
 No. Press Windows+L when you leave.
 
 ## Good to know
 
-- Tested on one PC so far. HDR, several screens, and AMD or Intel graphics still need testers: [tell me how it went](../../issues).
+- OLEDRest is a new app. [Tell us how it runs on your PC](../../issues).
 - Do not use it on a screen that must always be visible, such as one for security cameras or medical equipment.
 - On a laptop, the screen-off time is changed only for when it is plugged in.
 - A slideshow or Windows Spotlight background is left alone, because an app cannot put it back.
 - To remove it: press Undo, turn off "Start with Windows", quit from the icon next to the clock, then delete the app and the folder `%LOCALAPPDATA%\OLEDRest`.
 
-## How it works
-
-Every few seconds the app takes one small picture of each screen and closes the connection again, because a connection that stays open can slow games down. For every dot it remembers how long it has been bright and unchanged. Dots that belong together become one patch, a soft dark window that lets every click through. The patches are left out of the app's own pictures, so it always sees what is really underneath.
+## What is in the source code
 
 | File | What is in it |
 |---|---|

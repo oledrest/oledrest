@@ -39,6 +39,7 @@ figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .levels button{font:inherit;color:var(--text);background:none;border:0;border-left:1px solid var(--line);padding:6px 14px;cursor:pointer}
 .levels button:first-child{border-left:0}.levels button:hover{color:var(--bright)}
 .levels button[aria-pressed=true]{background:var(--panel);color:var(--green)}
+.special{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 56px;padding:64px 0;border-top:1px solid var(--line)}.special h2{font-size:34px;margin-bottom:16px}.special p{margin-bottom:22px}.special div:last-child p:last-child{margin:0}
 .parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px;padding:64px 0;border-top:1px solid var(--line)}
 .parts h2{grid-column:1/-1;margin-bottom:0}.parts p{margin:0}
 .window{padding:64px 0;border-top:1px solid var(--line)}.window img{display:block;width:min(900px,100%);height:auto;border:1px solid var(--line);border-radius:6px}
@@ -55,5 +56,5 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:15px;color
 .guide{max-width:760px}.guide .lead{margin-bottom:28px}.guide .by{margin-top:44px;padding-top:16px;border-top:1px solid var(--line)}
 .table{overflow-x:auto;margin:0 0 20px}table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}
 th,td{text-align:left;vertical-align:top;padding:10px 18px 10px 0;border-bottom:1px solid var(--line)}thead th{color:var(--quiet);font-weight:600;font-size:15px}tbody th{color:var(--bright);font-weight:600}
-@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding:28px 0 60px}.parts,.guides ul{grid-template-columns:minmax(0,1fr)}.screen{font-size:clamp(10px,2.8vw,16px)}}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding:28px 0 60px}.parts,.special,.guides ul{grid-template-columns:minmax(0,1fr)}.screen{font-size:clamp(10px,2.8vw,16px)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.far,.mid,.near{animation:none}.still,.dim .still{transition:none}}
