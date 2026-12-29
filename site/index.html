@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://oledrest.com/">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon.png" type="image/png">
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=6">
 <meta name="theme-color" content="#08090c">
 <meta property="og:site_name" content="OLEDRest">
 <meta property="og:type" content="website">
@@ -34,31 +34,35 @@
 <section class="wrap hero">
   <div>
     <h1>Slow down OLED burn-in on your Windows PC</h1>
-    <p class="lead">OLEDRest by Plainly Useful is a free, open-source app for OLED TVs and monitors. It dims only what stands still, and goes black when you are away. Everything else on your screen stays as it is.</p>
+    <p class="lead">OLEDRest by Plainly Useful is a free, open-source app for OLED TVs and monitors. It dims only what stands still, leaves moving pictures alone, and goes black when you are away.</p>
     <p class="act"><a class="button" href="https://github.com/oledrest/oledrest/releases/download/v1.0.0/OLEDRest-1.0.0.zip">Download for Windows</a></p>
-    <p class="small">Unpack the zip to a folder you keep and open OLEDRest.exe. There is no installer.</p>
+    <p class="small">Unpack the zip to a folder you keep and open OLEDRest.exe. There is no installer. Windows may show a warning first, because the app is new: <a href="#warning">why?</a></p>
     <p class="small">Version 1.0.0, 28 December 2026. Free, and there is no paid version. For Windows 11, or Windows 10 version 2004 or newer, 64-bit. <a href="https://github.com/oledrest/oledrest/releases">All versions</a></p>
   </div>
-  <figure class="demo" id="demo" data-level="2">
-    <div class="screen" role="img" aria-label="A drawn game scene. The hills keep moving. The score, the map and the health bar stand still and get darker after 3 minutes. When the mouse points at the map, it is bright again. When nobody is there, the screen goes black.">
+  <figure class="demo" id="demo" data-level="2" data-step="1">
+    <div class="screen" role="img" aria-label="A drawn Windows desktop with a video playing. The desktop icons, the channel logo and the taskbar stand still and get darker after a few minutes. The moving video is not dimmed. When the mouse points at the taskbar, it is bright again. When the video is paused and nobody is there, the screen goes black.">
+      <div class="win"><i></i>
       <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1230"/><stop offset="1" stop-color="#43294a"/></linearGradient></defs>
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141c4a"/><stop offset="1" stop-color="#5a3560"/></linearGradient></defs>
         <rect width="800" height="450" fill="url(#sky)"/>
-        <g class="far" fill="#35305a"><path id="a" d="M0 260 Q100 170 200 240 T400 230 T600 215 T800 260 V450 H0Z"/><use href="#a" x="800"/></g>
-        <g class="mid" fill="#232038"><path id="b" d="M0 320 Q100 250 200 310 T400 300 T600 330 T800 320 V450 H0Z"/><use href="#b" x="800"/></g>
-        <g class="near" fill="#10131f"><path id="c" d="M0 380 Q100 330 200 375 T400 370 T600 385 T800 380 V450 H0Z"/><use href="#c" x="800"/></g>
+        <g class="far" fill="#443d74"><path id="a" d="M0 260 Q100 170 200 240 T400 230 T600 215 T800 260 V450 H0Z"/><use href="#a" x="800"/></g>
+        <g class="mid" fill="#2b2747"><path id="b" d="M0 320 Q100 250 200 310 T400 300 T600 330 T800 320 V450 H0Z"/><use href="#b" x="800"/></g>
+        <g class="near" fill="#121626"><path id="c" d="M0 380 Q100 330 200 375 T400 370 T600 385 T800 380 V450 H0Z M47 372 L60 326 L73 372Z M117 364 L130 318 L143 364Z M237 388 L250 342 L263 388Z M317 398 L330 352 L343 398Z M467 356 L480 310 L493 356Z M547 374 L560 328 L573 374Z M677 400 L690 354 L703 400Z M732 396 L745 350 L758 396Z "/><use href="#c" x="800"/></g>
       </svg>
-      <span class="still score">SCORE 12 480</span>
-      <span class="still map"><i></i></span>
-      <span class="still bar"><i></i></span>
-      <span class="still ammo">30 / 120</span>
+      <span class="paused"></span></div>
+      <span class="still icons"><svg viewBox="0 0 52 236"><path d="M4 12h16l5 6h23v28H4z" fill="#ffd261"/><path d="M8 58h36" stroke="#fff" stroke-width="5"/><circle cx="26" cy="106" r="20" fill="#5bb8ff"/><path d="M6 106h40M26 86c-12 12-12 28 0 40c12-12 12-28 0-40" fill="none" stroke="#fff" stroke-width="3"/><path d="M10 139h32" stroke="#fff" stroke-width="5"/><path d="M10 170h32l-4 40H14z" fill="#e8ebf2"/><path d="M12 223h28" stroke="#fff" stroke-width="5"/></svg></span>
+      <span class="still logo">▲ SKYLINE</span>
+      <span class="still task"><svg viewBox="0 0 800 54"><path d="M292 14h11v11h-11zM306 14h11v11h-11zM292 28h11v11h-11zM306 28h11v11h-11z" fill="#5bb8ff"/><circle cx="352" cy="24" r="9" fill="none" stroke="#fff" stroke-width="4"/><path d="M359 31l8 8" stroke="#fff" stroke-width="4"/><path d="M388 15h11l4 4h17v20h-32z" fill="#ffd261"/><circle cx="452" cy="27" r="13" fill="#46d39a"/><rect x="484" y="14" width="28" height="25" rx="5" fill="#ff7a7a"/><text x="782" y="35" text-anchor="end" fill="#fff" font-size="21" font-weight="600">20:14</text></svg></span>
+      <span class="mark m1"><em></em></span><span class="mark m2"><em></em></span><span class="mark m3"><em></em></span>
+      <span class="moves">Moving: not dimmed</span>
       <svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v17l4.6-4.2 2.9 6.6 2.9-1.3-2.9-6.4H19z" fill="#fff" stroke="#08090c" stroke-width="1.4"/></svg>
-      <span class="off"></span>
+      <span class="off"><em>Black: nobody is there</em></span>
     </div>
     <figcaption>
-      <span class="say"><b id="time">3:00</b> <span id="say">The score, the map and the health bar stand still, so only they get darker.</span></span>
-      <span class="tools"><button type="button" id="play" hidden>Play</button><span class="levels" role="group" aria-label="Dimming level"><button type="button" data-l="1">Light</button><button type="button" data-l="2" aria-pressed="true">Normal</button><button type="button" data-l="3">Strong</button></span></span>
-      <span class="note">A drawing, sped up. In games, dimming is off until you switch it on.</span>
+      <div class="steps" id="steps" role="group" aria-label="What OLEDRest does, step by step" hidden><button type="button" data-s="1"><b>1</b> Still parts</button><button type="button" data-s="2"><b>2</b> Get darker</button><button type="button" data-s="3"><b>3</b> Mouse over</button><button type="button" data-s="4"><b>4</b> You’re away</button></div>
+      <p class="say" id="say">Desktop icons, a channel logo and the taskbar stand still for hours. Bright spots like these can burn in.</p>
+      <div class="tools" id="tools" hidden><button type="button" id="play">Watch demo</button><span class="dark">Dimming: <span class="levels" role="group" aria-label="Dimming level"><button type="button" data-l="1">Light</button><button type="button" data-l="2" aria-pressed="true">Normal</button><button type="button" data-l="3">Strong</button></span></span></div>
+      <p class="note">A drawing, sped up.</p>
     </figcaption>
   </figure>
 </section>
@@ -106,7 +110,7 @@
   <details><summary>Does it slow down games?</summary><p>In our test with a full-screen 4K picture at 120 Hz on an NVIDIA RTX 5070, none of 9,685 frames were late. With every processor core kept busy, one frame every 10 seconds took about 2 ms longer. <a href="/dimming-test">More about the test</a></p></details>
   <details><summary>Can I use it with online games?</summary><p>Dimming in games is off until you turn it on. Known games with anti-cheat are found by name or by the anti-cheat files next to them, and then the screen is not read or dimmed. No list is complete, so add your other online games in part 3 of the window. Whether a tool like this is allowed is up to each game.</p></details>
   <details><summary>Does it look at my screen?</summary><p>Yes, but only inside your PC. It saves no pictures and has no internet code at all. The <a href="/privacy">privacy page</a> lists everything it looks at.</p></details>
-  <details><summary>Why does Windows warn me when I open it?</summary><p>Windows may show “Windows protected your PC” for a new app that it does not know yet and that has no paid certificate. OLEDRest is such an app. You can check that your file is the original one: each <a href="https://github.com/oledrest/oledrest/releases/latest">release</a> lists its SHA-256, and the <a href="https://github.com/oledrest/oledrest">full source code</a> is public.</p></details>
+  <details><summary>Why does Windows warn me when I open it?</summary><p id="warning">Windows may show “Windows protected your PC” for a new app that it does not know yet and that has no paid certificate. OLEDRest is such an app. You can check that your file is the original one: each <a href="https://github.com/oledrest/oledrest/releases/latest">release</a> lists its SHA-256, and the <a href="https://github.com/oledrest/oledrest">full source code</a> is public.</p></details>
   <details><summary>Where do I get the real OLEDRest?</summary><p>Here at oledrest.com and at <a href="https://github.com/oledrest/oledrest">github.com/oledrest/oledrest</a>. We have no other website and no other GitHub page.</p></details>
   <details><summary>Is the black screen locked?</summary><p>No. Press <kbd>Windows</kbd> <kbd>L</kbd> when you leave.</p></details>
   <details><summary>Is it a new app?</summary><p>Yes. Version 1.0.0 came out on 28 December 2026. <a href="https://github.com/oledrest/oledrest/issues">Tell us how it runs on your PC</a>. Do not use it on a screen that must always be visible, such as one for security cameras or medical equipment.</p></details>
@@ -114,6 +118,6 @@
 </main>
 
 <footer class="wrap"><p>OLEDRest is free and open source, published by Plainly Useful. This site uses no cookies and no tracking.</p><p><a href="/privacy">Privacy</a> <a href="https://github.com/oledrest/oledrest/issues">Report a problem</a> <a href="https://github.com/oledrest/oledrest/blob/main/LICENSE">MIT licence</a></p></footer>
-<script src="/demo.js?v=2" defer></script>
+<script src="/demo.js?v=4" defer></script>
 </body>
 </html>
