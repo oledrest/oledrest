@@ -1,6 +1,6 @@
 # OLEDRest privacy
 
-Last changed: 29 December 2026, version 1.0.1
+Last changed: 29 December 2026, version 1.0.2
 
 **OLEDRest collects nothing and sends nothing.** It has no internet code, no account, no ads and no tracking. Everything below happens on your PC and stays there.
 
