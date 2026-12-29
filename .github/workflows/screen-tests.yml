@@ -1,0 +1,37 @@
+# The tests that need a screen, on GitHub's machine. Started by hand before a new version: gh workflow run screen-tests
+name: screen-tests
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  short:
+    runs-on: windows-latest
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.ps1 -Tests
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2
+      - name: one after the other, because each needs the screen for itself
+        run: |
+          $bad = 0; New-Item -ItemType Directory -Force out | Out-Null
+          foreach ($t in 'LogicTests', 'SleepTest', "KeyTest $PWD\out\key", "LevelTest $PWD\out\level $PWD\out\level.png", "WindowShot $PWD\out\window $PWD\out\window.png", 'FitTest', 'StartTest') {
+            $name, $rest = $t -split ' '; "== $name"; if ($name -ne 'FitTest' -and $rest) { New-Item -ItemType Directory -Force $rest[0] | Out-Null }
+            & "release\tests\$name.exe" @rest; if ($LASTEXITCODE -ne 0) { "exit $LASTEXITCODE"; $bad++ }
+          }
+          exit $bad
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: out/*.png }
+  # The real app next to a window full of everyday cases: what must be dimmed and what must stay bright.
+  long:
+    runs-on: windows-latest
+    strategy: { fail-fast: false, matrix: { board: [a, b] } }
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.ps1; ./build.ps1 -Tests
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2
+      - run: |
+          Start-Process .\OLEDRest.exe -ArgumentList '--hidden'; Start-Sleep 5
+          & release\tests\Boards.exe real ${{ matrix.board }} left; $code = $LASTEXITCODE
+          Get-Process OLEDRest | ForEach-Object { "the app: $([math]::Round($_.TotalProcessorTime.TotalSeconds, 1)) s of processor time, $([math]::Round($_.PrivateMemorySize64 / 1MB)) MB" }
+          exit $code
