@@ -23,7 +23,7 @@
 | `RealCheck watch <seconds>` | nothing itself, but checks what is on your screen |
 | `StartTest` | a black screen for 3 seconds and three small dark windows for a moment. The app starts, survives a cancelled shutdown and closes at a real one |
 | `StartTest keyboards` | nothing, but loads other keyboards for a moment. Meant for a test machine |
-| `StartTest settings` | Apply and Undo with the real settings of Windows. Runs only on GitHub's machine |
+| `StartTest settings` | Apply and Undo with the real settings of Windows. Runs only on GitHub's machine. With `store`: the way of the Store version |
 | `WindowShot <empty folder> <picture.png>` | the app window for 3 seconds |
 | `FitTest <empty folder>`, `KeyTest <empty folder>` | the screen fit window, the shortcut |
 

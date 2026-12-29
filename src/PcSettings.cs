@@ -23,10 +23,12 @@ namespace OLEDRest
         public void Set(string k, string v) { d[k] = v; }
         public void Remove(string k) { d.Remove(k); }
         public int Count { get { return d.Count; } }
+        /// A virus scanner can hold a file for a moment.
+        public static void Patiently(Action a) { for (int i = 0; ; i++) try { a(); return; } catch (IOException) { if (i == 5) throw; System.Threading.Thread.Sleep(50); } }
         public void Save()
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)); string t = Path + ".new"; File.WriteAllLines(t, d.Select(p => p.Key + "=" + p.Value).ToArray(), new UTF8Encoding(false));
-            for (int i = 0; ; i++) try { if (File.Exists(Path)) File.Replace(t, Path, null); else File.Move(t, Path); return; } catch (IOException) { if (i == 5) throw; System.Threading.Thread.Sleep(50); }      // a virus scanner can hold the file for a moment
+            Patiently(delegate { if (File.Exists(Path)) File.Replace(t, Path, null); else File.Move(t, Path); });
         }
     }
 
@@ -111,10 +113,10 @@ namespace OLEDRest
         /// Is this still the value that Apply has set?
         bool Ours(string key, string name, int set) { object v = Now(key, name); return v is int && (int)v == set; }
         bool Bare() { return string.IsNullOrEmpty(Now(Desk, "WallPaper") as string) && (Now(Cols, "Background") as string ?? Black) == Black && Pictures().All(p => Empty(p.Value)) && Changing().Length == 0; }
-        /// No picture, or one of the saved ones: Windows can go on naming the old one for a while after it was taken away.
+        /// No picture, or one of the saved ones: Windows can go on naming the old one for a while after it was taken away. In the registry it is gone at once, so what stands there was chosen since.
         bool Empty(string picture)
         {
-            if (picture.Length == 0) return true;
+            if (picture.Length == 0) return true; if (!ask && Same(picture, Now(Desk, "WallPaper") as string ?? "")) return false;
             for (int i = 0; old.Has("picture" + i); i++) { string p = old.Get("picture" + i, ""); if (Same(picture, p) || Same(picture, CopyName(i, p))) return true; }
             return false;
         }
@@ -134,17 +136,19 @@ namespace OLEDRest
         void KeepPicture()
         {
             bool again = old.Has(Desk + "|WallPaper"); string shown = Now(Desk, "WallPaper") as string ?? ""; bool fresh = !again || !Empty(shown); string main = fresh ? shown : Main();
-            var each = Pictures(); if (again) { var saved = Saved(); each = each.Select(p => Empty(p.Value) ? new KeyValuePair<string, string>(p.Key, Before(p.Key)) : p).Concat(saved.Where(s => !each.Any(p => p.Key == s.Key))).ToList(); }
+            var each = Pictures(); var since = each.Select(e => e.Value).Where(p => !again || !Empty(p)).ToList(); if (fresh) since.Add(main);
+            if (again) { var saved = Saved(); each = each.Select(p => Empty(p.Value) ? new KeyValuePair<string, string>(p.Key, Before(p.Key)) : p).Concat(saved.Where(s => !each.Any(p => p.Key == s.Key))).ToList(); }
             var all = new[] { main }.Concat(each.Select(e => e.Value)).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); Directory.CreateDirectory(folder);
             // New copies first, under another name. Only then the old ones go: one of them can be the last copy of a picture.
             for (int i = 0; i < all.Count; i++)
             {
-                string from = Found(all[i]), to = CopyName(i, all[i]) + ".new"; if (!File.Exists(from)) from = fresh && all[i] == main ? WindowsCopy : "";
-                try { File.Delete(to); if (from.Length > 0 && File.Exists(from) && new FileInfo(from).Length < 100000000) File.Copy(from, to); } catch (Exception) { }
+                string from = since.Contains(all[i]) && File.Exists(all[i]) ? all[i] : Found(all[i]), to = CopyName(i, all[i]) + ".new"; if (!File.Exists(from)) from = fresh && all[i] == main ? WindowsCopy : "";
+                try { Delete(to); if (from.Length > 0 && File.Exists(from) && new FileInfo(from).Length < 100000000) { File.Copy(from, to); File.SetAttributes(to, FileAttributes.Normal); } } catch (Exception) { }
             }
             ForgetPictures(InUse());
-            for (int i = 0; i < all.Count; i++) { string c = CopyName(i, all[i]); old.Set("picture" + i, all[i]); try { if (File.Exists(c + ".new")) { File.Delete(c); File.Move(c + ".new", c); } } catch (Exception) { } }
-            for (int i = 0; i < each.Count; i++) old.Set("screen" + i, each[i].Key + "|" + (each[i].Value.Length == 0 && each.Count == 1 ? main : each[i].Value));       // one screen that names no picture while Windows does: a picture too many is better than one lost
+            for (int i = 0; i < all.Count; i++) { string c = CopyName(i, all[i]); old.Set("picture" + i, all[i]); try { if (File.Exists(c + ".new")) { Delete(c); Ini.Patiently(delegate { File.Move(c + ".new", c); }); } } catch (Exception) { } }
+            bool plain = each.All(e => e.Value.Length == 0);       // no screen names a picture. If Windows does, it is the better guess: a picture too many is better than one lost
+            for (int i = 0; i < each.Count; i++) old.Set("screen" + i, each[i].Key + "|" + (plain ? main : each[i].Value));
             if (fresh) { Keep(Desk, "WallPaper", null); Keep(Walls, "BackgroundType", null); }
             if (!again || (Now(Cols, "Background") as string ?? Black) != Black) Keep(Cols, "Background", null);
         }
@@ -156,9 +160,11 @@ namespace OLEDRest
             for (int i = 0; old.Has("picture" + i); i++)
             {
                 string p = old.Get("picture" + i, ""); old.Remove("picture" + i);
-                foreach (var c in new[] { CopyName(i, p), p }) if (Own(c) && !used.Contains(c, StringComparer.OrdinalIgnoreCase)) try { File.Delete(c); } catch (Exception) { }
+                foreach (var c in new[] { CopyName(i, p), p }) if (Own(c) && !used.Contains(c, StringComparer.OrdinalIgnoreCase)) try { Delete(c); } catch (Exception) { }
             }
         }
+        /// Also when the copy is read-only, as its original was.
+        static void Delete(string file) { if (File.Exists(file)) { File.SetAttributes(file, FileAttributes.Normal); Ini.Patiently(delegate { File.Delete(file); }); } }
         /// Is this one of our copies? After an Undo such a copy can be the background.
         bool Own(string file) { return file.StartsWith(System.IO.Path.Combine(folder, "OLEDRest.background"), StringComparison.OrdinalIgnoreCase); }
         /// The picture where it always was, or our copy when it is gone or was only a passing copy, made by Windows or by us.

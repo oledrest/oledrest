@@ -23,21 +23,33 @@ static class StartTest
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
     }
     /// StartTest settings: Apply and Undo with the real settings of Windows. Only for GitHub's machine, which is thrown away afterwards.
-    static int Settings()
+    /// StartTest settings store: the same in the way of the Store version, which asks Windows instead of writing to the registry.
+    static int Settings(bool store)
     {
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == null) { Console.WriteLine("Only for GitHub's test machine."); return 1; }
         string dir = Path.Combine(Path.GetTempPath(), "pk-set-" + Guid.NewGuid().ToString("N")), one = Path.Combine(dir, "one.png"), two = Path.Combine(dir, "two.png"); Directory.CreateDirectory(dir);
         foreach (var p in new[] { one, two }) using (var m = new Bitmap(640, 360)) using (var g = Graphics.FromImage(m)) { g.Clear(p == one ? Color.SteelBlue : Color.Peru); m.Save(p); }
-        var s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); var bar = typeof(PcSettings).GetMethod("GetBar", BindingFlags.NonPublic | BindingFlags.Instance);
+        var s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); if (store) { typeof(Store).GetField("family", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, "Test"); s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); } Console.WriteLine("      asks Windows: " + Of(s, "ask")); Check("the right way is used", (bool)Of(s, "ask") == store); var bar = typeof(PcSettings).GetMethod("GetBar", BindingFlags.NonPublic | BindingFlags.Instance);
         Func<string> tone = delegate { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors")) return (string)k.GetValue("Background"); };
         Func<string> all = delegate { Wait(1.5); return Path.GetFileName(Backdrop.Picture()) + ", " + s.GetScreenOff() + " s, " + (PcSettings.IsDark() ? "dark" : "light") + ", taskbar " + ((int)bar.Invoke(s, null) & 1); };
         Backdrop.Everywhere(one, 0x503020); string before = all(), blue = tone(); Console.WriteLine("      before: " + before + ", colour " + blue);
-        s.Apply(true, 3, true, true, true); string set = all(); Check("Apply: " + set, set == ", 180 s, dark, taskbar 1");
+        s.Apply(true, 3, !store, true, true); string set = all(); Check("Apply: " + set, set == ", 180 s, " + (store ? "light" : "dark") + ", taskbar 1");
         s.Undo(); string back = all(); Check("Undo: " + back + ", colour " + tone(), back == before && tone() == blue && !s.CanUndo && !s.Chosen);
-        s.Apply(true, 3, true, true, true); Wait(1); s.Apply(true, 4, true, true, true); Wait(1); s.Undo(); back = all(); Check("Apply twice, then Undo: " + back, back == before && !s.CanUndo);
+        s.Apply(true, 3, !store, true, true); Wait(1); s.Apply(true, 4, !store, true, true); Wait(1); s.Undo(); back = all(); Check("Apply twice, then Undo: " + back, back == before && !s.CanUndo);
         s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere("", 0x5a5a5a); Wait(1); s.Undo(); back = all(); Check("grey chosen after Apply, then Undo: " + back + ", colour " + tone(), back == before && !s.CanUndo);
         s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere(two, 0); Wait(1); s.Undo(); back = all(); Check("a new picture chosen after Apply, then Undo: " + back + ", colour behind it " + tone(), back == before.Replace("one.png", "two.png") && tone() != "0 0 0" && s.Chosen && !s.CanUndo);
         Backdrop.Everywhere(one, 0x503020); Wait(1); s.Apply(false, 3, false, true, false); Wait(1); Backdrop.Everywhere("", 0x5a5a5a); Wait(1); s.Apply(false, 4, false, true, false); Wait(1); s.Undo(); back = all(); Check("Apply, grey, Apply again, Undo: " + back + ", colour " + tone(), back == before && tone() == "90 90 90" && !s.CanUndo);
+        // How soon does Windows tell the truth, and what if a person is faster?
+        Backdrop.Everywhere(one, 0x503020); Wait(1.5); before = all();
+        Func<string> says = delegate { return Path.GetFileName(Backdrop.Picture()) + "/" + string.Join(",", Backdrop.Pictures().Select(p => Path.GetFileName(p.Value))); };
+        foreach (var step in new[] { "Apply", "Undo", "Apply", "Undo" })
+        {
+            if (step == "Apply") s.Apply(false, 3, false, true, false); else s.Undo(); string now = says(), last = now; var c = Stopwatch.StartNew(); double at = 0; while (c.ElapsedMilliseconds < 2000) { string x = says(); if (x != last) { last = x; at = c.ElapsedMilliseconds; } Thread.Sleep(5); }
+            Console.WriteLine("      after " + step + " Windows says \"" + now + "\"" + (at > 0 ? ", and \"" + last + "\" after " + at + " ms" : " and stays with it"));
+        }
+        for (int i = 0; i < 5; i++) { s.Apply(false, 3, false, true, false); s.Undo(); } back = all(); Check("Apply and Undo five times without a pause: " + back + ", colour " + tone(), back == before && tone() == blue && !s.CanUndo);
+        for (int i = 0; i < 5; i++) { s.Apply(false, 3, false, true, false); s = new PcSettings(Path.Combine(dir, "OLEDRest.undo.ini"), "", true); s.Apply(false, 4, false, true, false); s.Undo(); } back = all(); Check("the same with a second Apply in between: " + back + ", colour " + tone(), back == before && tone() == blue && !s.CanUndo);
+        File.SetAttributes(one, FileAttributes.ReadOnly); s.Apply(false, 3, false, true, false); File.SetAttributes(one, FileAttributes.Normal); File.Move(one, one + ".away"); Wait(1); s.Undo(); back = all(); Check("a read-only picture that was moved: " + back + " is used", back.StartsWith("OLEDRest.background0.png") && File.Exists(Backdrop.Picture()) && tone() == blue && !s.CanUndo);
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
     }
     static int bad; static void Check(string w, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + w); if (!ok) bad++; }
@@ -46,7 +58,7 @@ static class StartTest
     [STAThread] static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "keyboards") return Keyboards();
-        if (a.Length > 0 && a[0] == "settings") return Settings();
+        if (a.Length > 0 && a[0] == "settings") return Settings(a.Length > 1);
         string dir = Path.Combine(Path.GetTempPath(), "pk-start-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
         try
         {
