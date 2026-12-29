@@ -13,7 +13,7 @@ jobs:
       - run: ./build.ps1 -Tests
       - name: tests that need no screen
         run: |
-          $list = @('ChangeTest', 'SkyTest', 'StartTest', 'StartTest keyboards') + ('a', 'b' | ForEach-Object { $b = $_; 'none', 'dark', 'light', 'other' | ForEach-Object { "Boards sim $b $_" } })
+          $list = @('ChangeTest', 'SkyTest', 'StartTest') + ('a', 'b' | ForEach-Object { $b = $_; 'none', 'dark', 'light', 'other' | ForEach-Object { "Boards sim $b $_" } })
           $run = foreach ($t in $list) {
             $name, $rest = $t -split ' ', 2; $log = "$env:RUNNER_TEMP\$($t -replace ' ', '-').txt"
             $start = @{ FilePath = "release\tests\$name.exe"; RedirectStandardOutput = $log; NoNewWindow = $true; PassThru = $true }
@@ -22,6 +22,8 @@ jobs:
           }
           $bad = 0
           foreach ($r in $run) { $r.Process.WaitForExit(); "== $($r.Test): exit $($r.Process.ExitCode)"; Get-Content $r.Log; if ($r.Process.ExitCode -ne 0) { $bad++ } }
+          # On its own: it needs Ctrl+Alt+B for itself, and StartTest takes it too.
+          "== StartTest keyboards"; & release\tests\StartTest.exe keyboards; if ($LASTEXITCODE -ne 0) { $bad++ }
           exit $bad
       - uses: actions/upload-artifact@v7
         with: { name: OLEDRest, path: release/*.zip }

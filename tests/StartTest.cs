@@ -15,7 +15,7 @@ static class StartTest
         // The same while the app runs
         string dir = Path.Combine(Path.GetTempPath(), "pk-keys-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); var f = new MainForm(dir, true); var look = typeof(MainForm).GetMethod("Shortcut", BindingFlags.NonPublic | BindingFlags.Instance);
         Func<bool> on = delegate { look.Invoke(f, null); return (bool)Of(f, "key"); }; bool first = on(); var hu = LoadKeyboardLayout("0000040e", 0x80); bool with = on(); UnloadKeyboardLayout(hu); bool after = on();
-        Check("a Hungarian keyboard is added and removed while the app runs: shortcut on, off, on", first && !with && after); f.Close(); try { Directory.Delete(dir, true); } catch (Exception) { }
+        Check("a Hungarian keyboard is added and removed while the app runs: shortcut " + (first ? "on" : "off (does another program hold it?)") + ", " + (with ? "on" : "off") + ", " + (after ? "on" : "off"), first && !with && after); f.Close(); try { Directory.Delete(dir, true); } catch (Exception) { }
         Console.WriteLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); return bad;
     }
     /// StartTest settings: Apply and Undo with the real settings of Windows. Only for GitHub's machine, which is thrown away afterwards.
