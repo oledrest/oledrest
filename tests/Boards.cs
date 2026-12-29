@@ -1,5 +1,5 @@
 // Two windows full of everyday cases: what must be dimmed and what must stay bright. Compile together with RealCheck.cs.
-// Boards.exe real a|b left|right     shows one and watches where the installed, running app puts its patches, 6.5 minutes. No picture is read or kept. A double click closes it.
+// Boards.exe real a|b left|right|whole [folder]     shows one and watches where the installed, running app puts its patches, 6.5 minutes. No picture is read or kept, unless a folder is named: then two pictures of the screen go there. A double click closes it. Half a screen has to be about 1900 dots wide, the whole one about 2500.
 // Boards.exe sim a|b [none|dark|light|other]     the same pictures through the app's own rules in seconds, nothing is shown. The last word says what was there for 15 minutes before.
 // Boards.exe draw a|b file.png       saves a picture of it
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Drawing2D; using System.Linq; using System.Runtime.InteropServices; using System.Windows.Forms; using OLEDRest;
@@ -9,7 +9,7 @@ abstract class TestBoard
 {
     public Bitmap Pic; public List<Part> Parts = new List<Part>(); protected Rectangle[] at; protected int pw, ph; protected Graphics gr; protected Random rnd = new Random(41); protected static readonly Color Dark = Color.FromArgb(24, 24, 28), Ink = Color.FromArgb(205, 205, 210), Cream = Color.FromArgb(252, 248, 238), Black = Color.FromArgb(45, 42, 38);
     protected readonly Font small = new Font("Segoe UI", 21, GraphicsUnit.Pixel), big = new Font("Segoe UI Semibold", 44, GraphicsUnit.Pixel), mid = new Font("Segoe UI", 32, GraphicsUnit.Pixel); readonly Brush faint = new SolidBrush(Color.FromArgb(58, 58, 60)); protected string[] title;
-    protected TestBoard(int w, int h) { Pic = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); gr = Graphics.FromImage(Pic); gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; const int gap = 112, side = 70; pw = (w - 2 * side - gap) / 2; ph = (h - 2 * side - 2 * gap) / 3; at = Enumerable.Range(0, 6).Select(i => new Rectangle(side + i % 2 * (pw + gap), side + i / 2 * (ph + gap), pw, ph)).ToArray(); }
+    protected TestBoard(int w, int h) { Pic = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); gr = Graphics.FromImage(Pic); gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; const int gap = 112, side = 70; int across = w > h * 1.3 ? 3 : 2, down = 6 / across; pw = (w - 2 * side - (across - 1) * gap) / across; ph = (h - 2 * side - (down - 1) * gap) / down; at = Enumerable.Range(0, 6).Select(i => new Rectangle(side + i % across * (pw + gap), side + i / across * (ph + gap), pw, ph)).ToArray(); }
     protected static Bitmap Blur(int w, int h, int n, int lo, int hi, int seed) { var b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); var r = new Random(seed); using (var s = new Bitmap(n, n)) { for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) s.SetPixel(x, y, Color.FromArgb(r.Next(lo, hi), r.Next(lo, hi), r.Next(lo, hi))); using (var g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half; g.DrawImage(s, new Rectangle(-20, -20, w + 40, h + 40)); } } return b; }
     protected void Copy(Bitmap b, Rectangle to, int top) { gr.DrawImage(b, to, new Rectangle(0, top, to.Width, to.Height), GraphicsUnit.Pixel); }
     public void Draw(double now, double move) { gr.ResetClip(); gr.Clear(Color.FromArgb(12, 12, 13)); for (int i = 0; i < 6; i++) gr.DrawString((i + 1) + "  " + title[i], small, faint, at[i].Left, at[i].Top - 34); Paint(now, now > move, now - move); }
@@ -92,8 +92,9 @@ static class Boards
     {
         if (args[0] == "draw") { var t = Make(args[1], 1920, 2080); t.Draw(0.6, Move); t.Pic.Save(args[2]); return 0; }
         if (args[0] == "sim") return Sim(args[1], args.Length > 2 ? args[2] : "none");
-        var scr = Screen.PrimaryScreen; var wa = scr.WorkingArea; var form = new RealCheck.Board { Bounds = new Rectangle(wa.Left + (args[2] == "left" ? 0 : wa.Width / 2), wa.Top, wa.Width / 2, wa.Height) }; var b = Make(args[1], form.Width, form.Height); form.Pic = b.Pic; b.Draw(0.6, Move); b.FindLetters();
+        var scr = Screen.PrimaryScreen; var wa = scr.WorkingArea; var form = new RealCheck.Board { Bounds = args[2] == "whole" ? wa : new Rectangle(wa.Left + (args[2] == "left" ? 0 : wa.Width / 2), wa.Top, wa.Width / 2, wa.Height) }; var b = Make(args[1], form.Width, form.Height); form.Pic = b.Pic; b.Draw(0.6, Move); b.FindLetters();
         var none = new HashSet<string>(); if (Scene.Scan(new[] { scr.Bounds }, none, AntiCheat.Is).AntiCheatApp.Length > 0) { Console.WriteLine("NOT RUN: a game with anti-cheat is open"); return 4; } if (System.Diagnostics.Process.GetProcessesByName("OLEDRest").Length == 0) { Console.WriteLine("NOT RUN: OLEDRest is not open"); return 5; }
+        Action<string> shot = delegate(string n) { if (args.Length > 3) using (var m = new Bitmap(scr.Bounds.Width, scr.Bounds.Height)) using (var g = Graphics.FromImage(m)) { g.CopyFromScreen(scr.Bounds.Location, Point.Empty, m.Size); foreach (var r in RealCheck.Patches()) g.DrawRectangle(Pens.Red, r); m.Save(System.IO.Path.Combine(args[3], n)); } }; bool shown = false; var left = new List<Rectangle>();
         bool closed = false; form.FormClosed += delegate { closed = true; }; SetThreadExecutionState(0x80000003); form.Show(); var clock = System.Diagnostics.Stopwatch.StartNew(); double now = 0, nextList = 0, nextScan = 5, clear = -1; int full = 0, top = 0; string stopped = ""; var before = new List<Rectangle>();
         while (now < CloseAt + 16)
         {
@@ -101,11 +102,13 @@ static class Boards
             if (now >= nextScan) { nextScan = now + 4; RealCheck.Raise(); var sc = Scene.Scan(new[] { scr.Bounds }, none, AntiCheat.Is); if (sc.AntiCheatApp.Length > 0) { stopped = "a game with anti-cheat was opened"; break; } full = sc.AnyFull ? full + 1 : 0; if (full >= 2) { stopped = "a full-screen app was opened"; break; } }
             if (now >= nextList)
             {
-                nextList = now + 1; var ps = RealCheck.Patches(); top = Math.Max(top, ps.Count); var mine = ps.Where(p => form.Bounds.IntersectsWith(p)).ToList(); if (closed) { clear = mine.Any(before.Contains) ? -1 : clear < 0 ? now - CloseAt : clear; continue; }
+                nextList = now + 1; var ps = RealCheck.Patches(); top = Math.Max(top, ps.Count); var mine = ps.Where(p => form.Bounds.IntersectsWith(p)).ToList(); if (closed) { left = mine.Where(before.Contains).ToList(); clear = left.Count > 0 ? -1 : clear < 0 ? now - CloseAt : clear; continue; }
+                if (!shown && now > Move - 5) { shown = true; shot("board-" + args[1] + ".png"); }
                 before = mine; var near = mine.Select(z => { z.Offset(-form.Left, -form.Top); return z; }).ToList(); Look(b, now, q => near.Any(z => Rectangle.Inflate(z, -20, -20).Contains(q)), q => near.Any(z => Rectangle.Inflate(z, -40, -40).Contains(q)));
             }
             System.Threading.Thread.Sleep(45);
         }
+        shot("after-" + args[1] + ".png"); foreach (var r in left) Console.WriteLine("      still there: " + r);
         if (!closed) form.Close(); SetThreadExecutionState(0x80000000); Console.WriteLine("      board " + args[1] + ", watched " + now.ToString("0") + " s, at most " + top + " patches at a time" + (stopped.Length > 0 ? ", STOPPED: " + stopped : "")); if (stopped.Length > 0) { Console.WriteLine("NOT COMPLETE"); return 6; } Report(b, clear, 335); return bad;
     }
 }
